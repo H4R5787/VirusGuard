@@ -46,10 +46,14 @@ app = Flask(__name__)
 # -----------------------------------------------------------------------------
 app.secret_key = os.getenv('SECRET_KEY') or secrets.token_hex(32)
 
-# Database URI configuration: supports Render PostgreSQL, MySQL, and SQLite fallback
+# Database URI configuration: supports Railway/Render PostgreSQL (psycopg v3), MySQL, and SQLite fallback
 raw_db_url = os.getenv('DATABASE_URL', 'sqlite:///virus_users.db')
 if raw_db_url.startswith('postgres://'):
-    raw_db_url = raw_db_url.replace('postgres://', 'postgresql://', 1)
+    raw_db_url = raw_db_url.replace('postgres://', 'postgresql+psycopg://', 1)
+elif raw_db_url.startswith('postgresql://'):
+    raw_db_url = raw_db_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+elif raw_db_url.startswith('postgres+psycopg://'):
+    raw_db_url = raw_db_url.replace('postgres+psycopg://', 'postgresql+psycopg://', 1)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = raw_db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
