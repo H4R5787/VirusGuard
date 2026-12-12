@@ -53,12 +53,17 @@ if raw_db_url.startswith('postgres://'):
 
 app.config['SQLALCHEMY_DATABASE_URI'] = raw_db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True}
 app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE_BYTES
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'uploads')
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Cookie security settings
-is_production = os.getenv('FLASK_ENV') == 'production' or os.getenv('RENDER') == 'true'
+is_production = (
+    os.getenv('FLASK_ENV') == 'production'
+    or os.getenv('RENDER') == 'true'
+    or bool(os.getenv('RAILWAY_ENVIRONMENT'))
+)
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = is_production
