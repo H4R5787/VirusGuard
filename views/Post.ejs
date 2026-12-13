@@ -1,0 +1,168 @@
+<%- include('partials/header') %>
+
+<div class="page-hero">
+    <div class="app-container">
+        <p class="font-mono-data small text-info mb-2">VULNERABILITY &amp; CVE DISCLOSURES</p>
+        <h1>Security Advisories &amp; Alerts</h1>
+        <p>
+            Tracked vulnerabilities and zero-day advisories aggregated from CISA bulletins, NVD feeds, and security research disclosures.
+        </p>
+    </div>
+</div>
+
+<div class="app-container" style="max-width: 980px; padding-bottom: 5rem;">
+
+    <!-- Filter and Search Controls -->
+    <div class="app-card p-3 mb-4">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <form action="<%= url_for('Post') %>" method="GET" class="flex-grow-1" style="max-width: 440px;">
+                <% if (severity_filter) { %>
+                <input type="hidden" name="severity" value="<%= severity_filter %>">
+                <% } %>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    </span>
+                    <input type="search" name="q" class="form-control" placeholder="Search by CVE ID, vendor, or keyword…" value="<%= search %>" aria-label="Search advisories">
+                    <% if (search) { %>
+                    <a href="<%= url_for('Post', { severity: severity_filter }) %>" class="btn btn-outline-light" aria-label="Clear search">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </a>
+                    <% } %>
+                </div>
+            </form>
+
+            <!-- Interactive Segmented Severity Tabs -->
+            <div class="segmented-bar" role="navigation" aria-label="Filter by severity">
+                <a href="<%= url_for('Post', { q: search }) %>" class="segmented-tab <%= !severity_filter ? 'active' : '' %>">
+                    All
+                </a>
+                <a href="<%= url_for('Post', { severity: 'CRITICAL', q: search }) %>" class="segmented-tab <%= severity_filter === 'CRITICAL' ? 'active active-danger' : '' %>">
+                    Critical
+                </a>
+                <a href="<%= url_for('Post', { severity: 'HIGH', q: search }) %>" class="segmented-tab <%= severity_filter === 'HIGH' ? 'active active-warning' : '' %>">
+                    High
+                </a>
+                <a href="<%= url_for('Post', { severity: 'MEDIUM', q: search }) %>" class="segmented-tab <%= severity_filter === 'MEDIUM' ? 'active active-info' : '' %>">
+                    Medium
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feed Meta Info -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 meta-line">
+        <div>
+            Showing <strong class="text-white tabular-nums"><%= pagination.total %></strong> advisories
+            <% if (severity_filter) { %>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span class="text-info"><%= severity_filter %></span>
+            <% } %>
+            <% if (search) { %>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span>matching “<%= search %>”</span>
+            <% } %>
+        </div>
+        <div class="font-mono-data small text-muted">Daily sync at 00:00 UTC</div>
+    </div>
+
+    <!-- Advisories Listing -->
+    <% if (advisories && advisories.length > 0) { %>
+        <div class="d-grid gap-3">
+        <% for (const item of advisories) { %>
+        <article class="app-card card-hover p-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="meta-line">
+                    <% if (item.severity === 'CRITICAL') { %>
+                        <span class="semantic-label semantic-critical">
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                            <span>CRITICAL</span>
+                        </span>
+                    <% } else if (item.severity === 'HIGH') { %>
+                        <span class="semantic-label semantic-high">
+                            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                            <span>HIGH</span>
+                        </span>
+                    <% } else { %>
+                        <span class="semantic-label semantic-medium">
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                            <span><%= item.severity %></span>
+                        </span>
+                    <% } %>
+
+                    <% if (item.cve_id) { %>
+                        <span class="meta-sep" aria-hidden="true">&middot;</span>
+                        <a href="<%= url_for('Post', { q: item.cve_id }) %>" class="font-mono-data text-info">
+                            <%= item.cve_id %>
+                        </a>
+                    <% } %>
+
+                    <span class="meta-sep" aria-hidden="true">&middot;</span>
+                    <span><%= item.source %></span>
+                </div>
+
+                <div class="font-mono-data small text-muted">
+                    <%= formatDate(item.published_date, 'Recent') %>
+                </div>
+            </div>
+
+            <h2 class="h5 fw-bold mb-2">
+                <a href="<%= item.external_url %>" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-none">
+                    <%= item.title %>
+                </a>
+            </h2>
+
+            <p class="text-secondary small mb-3" style="line-height: 1.65;">
+                <%= item.summary %>
+            </p>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top border-secondary border-opacity-25">
+                <span class="text-muted small">
+                    Attribution: <%= item.author || item.source %>
+                </span>
+                <a href="<%= item.external_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm">
+                    <span>Read Advisory</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+            </div>
+        </article>
+        <% } %>
+        </div>
+
+        <!-- Pagination Controls -->
+        <% if (pagination.pages > 1) { %>
+        <nav aria-label="Advisories pagination" class="mt-4">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item <%= !pagination.has_prev ? 'disabled' : '' %>">
+                    <a class="page-link" href="<%= pagination.has_prev ? url_for('Post', { page: pagination.prev_num, q: search, severity: severity_filter }) : '#' %>">Previous</a>
+                </li>
+                <% for (const p of pagination.iter_pages()) { %>
+                <li class="page-item <%= p === pagination.page ? 'active' : '' %> <%= !p ? 'disabled' : '' %>">
+                    <% if (p) { %>
+                    <a class="page-link" href="<%= url_for('Post', { page: p, q: search, severity: severity_filter }) %>"><%= p %></a>
+                    <% } else { %>
+                    <span class="page-link">&hellip;</span>
+                    <% } %>
+                </li>
+                <% } %>
+                <li class="page-item <%= !pagination.has_next ? 'disabled' : '' %>">
+                    <a class="page-link" href="<%= pagination.has_next ? url_for('Post', { page: pagination.next_num, q: search, severity: severity_filter }) : '#' %>">Next</a>
+                </li>
+            </ul>
+        </nav>
+        <% } %>
+
+    <% } else { %>
+        <div class="app-card text-center py-5">
+            <i class="fa-solid fa-newspaper fa-2x text-muted mb-3" aria-hidden="true"></i>
+            <h2 class="h5 fw-bold mb-2">No Security Advisories Found</h2>
+            <p class="text-secondary small mb-3">
+                No advisories matched your current filters. Reset filters or check back after the daily sync.
+            </p>
+            <a href="<%= url_for('Post') %>" class="btn btn-outline-light btn-sm">Clear Filters</a>
+        </div>
+    <% } %>
+
+</div>
+
+<%- include('partials/footer') %>

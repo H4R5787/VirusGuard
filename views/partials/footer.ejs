@@ -1,0 +1,75 @@
+    </main>
+
+<footer class="app-footer">
+    <div class="app-container">
+        <div class="row g-4">
+            <div class="col-lg-5 col-md-6">
+                <a href="<%= session.get('name') ? '/scan' : '/' %>" class="d-inline-flex align-items-center gap-2 mb-3 text-decoration-none">
+                    <i class="fa-solid fa-shield-halved brand-icon" aria-hidden="true"></i>
+                    <span class="font-display fs-5 fw-bold text-white">VirusGuard</span>
+                </a>
+                <p class="text-secondary small mb-0" style="max-width: 38ch;">
+                    Multi-engine malware scanning, CVE advisory monitoring, and structured AI threat briefings for security teams and developers.
+                </p>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-6">
+                <h3>Platform</h3>
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                    <li><a href="/scan">Scan Console</a></li>
+                    <li><a href="/Attacks">Threat Library</a></li>
+                    <li><a href="/Post">Security Advisories</a></li>
+                    <li><a href="/Missions">Mission &amp; Vision</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-2 col-md-3 col-6">
+                <h3>Resources</h3>
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                    <li><a href="/about">About Us</a></li>
+                    <li><a href="/Help">Help &amp; FAQ</a></li>
+                    <li><a href="/ContactUs">Contact SOC</a></li>
+                    <li><a href="/health" target="_blank" rel="noopener noreferrer">System Health</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-3 col-md-12">
+                <h3>Maintainer</h3>
+                <p class="text-secondary small mb-3">
+                    Engineered by <span class="text-white fw-medium">Harsh Vishwakarma</span>
+                </p>
+                <div class="d-flex gap-3 fs-5">
+                    <a href="https://h4r5787.github.io/portfolio-Harsh-Vishwakarma/" target="_blank" rel="noopener noreferrer" aria-label="Portfolio" title="Portfolio">
+                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                    </a>
+                    <a href="https://github.com/H4R5787" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+                        <i class="fab fa-github" aria-hidden="true"></i>
+                    </a>
+                    <a href="https://www.linkedin.com/in/harsh-vishwakarma-b88ab4410/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+                        <i class="fab fa-linkedin" aria-hidden="true"></i>
+                    </a>
+                    <a href="mailto:vishwakarma.harsh.office@gmail.com" aria-label="Email" title="Email">
+                        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <p class="mb-0">&copy; 2026 VirusGuard. Released under the MIT License.</p>
+            <p class="mb-0">Analysis powered by VirusTotal v3 &amp; Groq Llama 3.</p>
+        </div>
+    </div>
+</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="<%= url_for('static', { filename: 'js/firebase-auth.js' }) %>"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('#toast-stack .toast').forEach(function (el) {
+                new bootstrap.Toast(el).show();
+            });
+        });
+    </script>
+</body>
+</html>

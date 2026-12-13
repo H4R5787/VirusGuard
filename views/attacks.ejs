@@ -1,0 +1,136 @@
+<%- include('partials/header') %>
+
+<div class="page-hero">
+    <div class="app-container">
+        <p class="font-mono-data small text-info mb-2">THREAT ENCYCLOPEDIA &amp; IOC ARCHIVE</p>
+        <h1>Threat Intelligence Knowledge Base</h1>
+        <p>
+            Attack anatomy, indicators of compromise, and mitigation playbooks correlated daily with CISA bulletins and global security disclosures.
+        </p>
+    </div>
+</div>
+
+<div class="app-container" style="padding-bottom: 5rem;">
+
+    <!-- Filter & Search Controls -->
+    <div class="app-card p-3 mb-4">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <form action="<%= url_for('attacks') %>" method="GET" class="flex-grow-1" style="max-width: 420px;">
+                <% if (category_filter) { %>
+                <input type="hidden" name="category" value="<%= category_filter %>">
+                <% } %>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    </span>
+                    <input type="search" name="q" class="form-control" placeholder="Search vectors, malware, or categories…" value="<%= search %>" aria-label="Search threat vectors">
+                    <% if (search) { %>
+                    <a href="<%= url_for('attacks', { category: category_filter }) %>" class="btn btn-outline-light" aria-label="Clear search">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </a>
+                    <% } %>
+                </div>
+            </form>
+
+            <!-- Interactive Segmented Category Filter -->
+            <div class="segmented-bar" role="navigation" aria-label="Filter by category">
+                <a href="<%= url_for('attacks', { q: search }) %>" class="segmented-tab <%= !category_filter ? 'active' : '' %>">
+                    All Vectors
+                </a>
+                <% for (const cat of categories) { %>
+                <a href="<%= url_for('attacks', { category: cat, q: search }) %>" class="segmented-tab <%= category_filter === cat ? 'active' : '' %>">
+                    <%= cat %>
+                </a>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unboxed Status Line -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 meta-line">
+        <div>
+            Showing <strong class="text-white tabular-nums"><%= attacks.length %></strong> threat vectors
+            <% if (category_filter) { %>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span class="text-info"><%= category_filter %></span>
+            <% } %>
+            <% if (search) { %>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span>matching “<%= search %>”</span>
+            <% } %>
+        </div>
+        <div class="font-mono-data small text-muted">
+            <%= total_updates %> live disclosures &amp; IOCs linked
+        </div>
+    </div>
+
+    <!-- Threat Vector Grid -->
+    <% if (attacks && attacks.length > 0) { %>
+    <div class="row g-4" id="attackGrid">
+        <% for (const attack of attacks) { %>
+        <div class="col-lg-4 col-md-6">
+            <article class="app-card card-hover h-100 d-flex flex-column p-3">
+                <div class="mb-3 overflow-hidden rounded-2">
+                    <% if (attack.card_img) { %>
+                    <img
+                        src="<%= url_for('static', { filename: 'Attacks/Card/' + attack.card_img }) %>"
+                        alt="<%= attack.title %> illustration"
+                        class="card-media"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                        onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                    >
+                    <div class="media-fallback d-none">
+                        <i class="fa-solid fa-shield-halved fa-2x text-info opacity-50" aria-hidden="true"></i>
+                        <span class="font-mono-data small"><%= attack.title %></span>
+                    </div>
+                    <% } else { %>
+                    <div class="media-fallback">
+                        <i class="fa-solid fa-shield-halved fa-2x text-info opacity-50" aria-hidden="true"></i>
+                        <span class="font-mono-data small"><%= attack.title %></span>
+                    </div>
+                    <% } %>
+                </div>
+
+                <div class="meta-line mb-2">
+                    <span class="font-mono-data text-info" style="font-size: 0.75rem;"><%= attack.category || 'Threat Vector' %></span>
+                    <% if (attack.is_emerging) { %>
+                    <span class="meta-sep" aria-hidden="true">&middot;</span>
+                    <span class="semantic-label semantic-critical">
+                        <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                        <span>EMERGING</span>
+                    </span>
+                    <% } %>
+                </div>
+
+                <h2 class="h5 fw-bold mb-2">
+                    <a href="/attacks/<%= attack.slug %>" class="text-white text-decoration-none"><%= attack.title %></a>
+                </h2>
+
+                <p class="text-secondary small flex-grow-1 mb-3" style="line-height: 1.6;"><%= attack.desc %></p>
+
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top border-secondary border-opacity-25 mt-auto">
+                    <span class="font-mono-data text-muted" style="font-size: 0.75rem;">
+                        <%= formatDate(attack.last_updated, 'Active') %>
+                    </span>
+                    <a href="/attacks/<%= attack.slug %>" class="btn btn-outline-light btn-sm">
+                        <span>View Dossier</span>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+        </div>
+        <% } %>
+    </div>
+    <% } else { %>
+    <div class="app-card text-center py-5">
+        <i class="fa-solid fa-magnifying-glass fa-2x text-muted mb-3" aria-hidden="true"></i>
+        <h2 class="h5 fw-bold mb-2">No Threat Vectors Found</h2>
+        <p class="text-secondary small mb-3">No profiles matched your current filter or search query.</p>
+        <a href="<%= url_for('attacks') %>" class="btn btn-outline-light btn-sm">Reset Filters</a>
+    </div>
+    <% } %>
+
+</div>
+
+<%- include('partials/footer') %>

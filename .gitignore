@@ -1,6 +1,10 @@
 # Secrets — never commit real values. Use .env.example as the template.
 .env
 
+# Node.js
+node_modules/
+dist/
+
 # Python
 __pycache__/
 *.pyc

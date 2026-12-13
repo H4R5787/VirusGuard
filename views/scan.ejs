@@ -1,0 +1,361 @@
+<%- include('partials/header') %>
+
+<%
+const category_labels = {
+    "Explain Virus": "Threat Overview & Signatures",
+    "Explain the History of the Virus": "Historical Context & Precedents",
+    "Explain how the Virus works": "Operational Mechanics & Execution Flow",
+    "Explain how to prevent the Virus": "Containment & Prevention Guidelines"
+};
+const explanation_items = (all_flashes || []).filter(([cat]) => Object.prototype.hasOwnProperty.call(category_labels, cat));
+%>
+
+<div class="app-container" style="max-width: 1040px; padding-top: 2.75rem; padding-bottom: 5rem;">
+
+    <!-- Console Header -->
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+        <div>
+            <p class="font-mono-data small text-info mb-1">ARTIFACT ANALYSIS WORKSPACE</p>
+            <h1 class="h2 fw-bold mb-1">Malware Analysis Console</h1>
+            <p class="text-secondary mb-0">
+                Submit binaries, scripts, archives, or documents for multi-engine inspection and AI threat synthesis.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="meta-line">
+                <span>VirusTotal API v3</span>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span>Max 32 MB</span>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span>Ephemeral Sandbox</span>
+            </div>
+            <button type="button" id="dashboardLogoutBtn" class="btn btn-outline-light btn-sm js-firebase-logout">
+                <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <!-- Primary Analyzer Card -->
+        <div class="col-lg-8">
+            <div class="app-card p-4">
+                <form action="<%= url_for('upload_file') %>" method="POST" enctype="multipart/form-data" id="scanForm">
+                    <input type="hidden" name="csrf_token" value="<%= csrf_token() %>">
+
+                    <div class="drag-drop-area" id="drag-drop-area" role="button" tabindex="0" aria-label="Drop or choose file to scan">
+                        <div class="upload-icon">
+                            <i class="fa-solid fa-cloud-arrow-up fa-2x" aria-hidden="true"></i>
+                        </div>
+                        <h2 class="h5 fw-bold mb-1" id="dropInstruction">Drop a file here, or click to select</h2>
+                        <p class="text-secondary small mb-3">
+                            Binaries, scripts, archives, and documents up to 32 MB
+                        </p>
+
+                        <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded border border-secondary border-opacity-25 small" style="background-color: var(--bg-surface);" id="fileChosenBadge">
+                            <i class="fa-regular fa-file text-info" aria-hidden="true"></i>
+                            <span id="file-chosen" class="text-white">No sample selected</span>
+                            <span id="file-size-badge" class="font-mono-data text-info d-none">0 KB</span>
+                        </div>
+
+                        <input type="file" id="file" name="file" class="visually-hidden" required>
+                    </div>
+
+                    <!-- Scanning Status & Progress Indicator -->
+                    <div class="mt-3 d-none" id="scanStatusContainer" aria-live="polite">
+                        <div class="d-flex justify-content-between align-items-center text-secondary small mb-2">
+                            <span id="scanStatusText">
+                                <i class="fa-solid fa-circle-notch fa-spin text-info me-1" aria-hidden="true"></i>
+                                Computing SHA-256 &amp; submitting to VirusTotal v3...
+                            </span>
+                            <span class="font-mono-data text-info" id="timerLabel">0s</span>
+                        </div>
+                        <div class="progress" style="height: 6px; background-color: var(--bg-surface-alt);">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width: 100%"></div>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">
+                            Querying antivirus engines and generating structured AI remediation steps (typically 5–20s).
+                        </p>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary flex-grow-1" id="submitBtn">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <span>Analyze Sample</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-light" id="cancelBtn">
+                            Clear
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Handling & Privacy Guidance -->
+        <div class="col-lg-4">
+            <div class="app-card p-4">
+                <h2 class="h6 fw-bold mb-3">Submission Safeguards</h2>
+                <ul class="list-unstyled d-grid gap-3 small text-secondary mb-0">
+                    <li class="d-flex gap-2">
+                        <i class="fa-solid fa-fingerprint text-info mt-1" aria-hidden="true"></i>
+                        <span><strong class="text-white">SHA-256 Deduplication:</strong> Known hashes resolve directly against cached VirusTotal reports before upload.</span>
+                    </li>
+                    <li class="d-flex gap-2">
+                        <i class="fa-solid fa-eraser text-info mt-1" aria-hidden="true"></i>
+                        <span><strong class="text-white">Immediate Purge:</strong> Uploaded artifacts are unlinked from temporary quarantine immediately after submission.</span>
+                    </li>
+                    <li class="d-flex gap-2">
+                        <i class="fa-solid fa-file-shield text-info mt-1" aria-hidden="true"></i>
+                        <span><strong class="text-white">Sensitive Data Notice:</strong> Avoid uploading confidential customer records or unredacted private keys.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scan Results Presentation -->
+    <% if (scan_result) { %>
+    <section class="verdict-box verdict-<%= scan_result %>" aria-label="Scan Verdict">
+        <div class="verdict-header">
+            <div class="verdict-title">
+                <% if (scan_result === 'clean') { %>
+                    <i class="fa-solid fa-shield-check text-success" aria-hidden="true"></i>
+                    <span>Clean Verdict — No Threats Detected</span>
+                <% } else { %>
+                    <i class="fa-solid fa-triangle-exclamation text-danger" aria-hidden="true"></i>
+                    <span>Malicious Verdict — Threat Detected</span>
+                <% } %>
+            </div>
+            <div>
+                <a href="/scan" class="btn btn-sm btn-outline-light">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>New Scan</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Sample Details & Hash Bar -->
+        <div class="mt-3 p-3 rounded-2 border border-secondary border-opacity-25" style="background-color: var(--bg-surface);">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <div class="small text-secondary mb-1">Target Sample</div>
+                    <div class="fw-semibold text-white text-truncate"><%= filename || "sample_file" %></div>
+                </div>
+                <% if (scan_meta && scan_meta.sha256) { %>
+                <div class="col-md-7">
+                    <div class="small text-secondary mb-1">SHA-256 Digest</div>
+                    <div class="hash-container">
+                        <span id="shaText"><%= scan_meta.sha256 %></span>
+                        <button type="button" class="btn btn-ghost btn-sm p-1" style="min-height: 28px;" id="copyHashBtn" title="Copy SHA-256" aria-label="Copy SHA-256 digest">
+                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Multi-Engine Telemetry Ratio Bar & Metrics Grid -->
+        <% if (scan_meta) { %>
+        <%
+            const totalEngines = Math.max(Number(scan_meta.total_engines || 0), 1);
+            const malPct = ((Number(scan_meta.malicious || 0) / totalEngines) * 100).toFixed(1);
+            const suspPct = ((Number(scan_meta.suspicious || 0) / totalEngines) * 100).toFixed(1);
+            const harmPct = ((Number(scan_meta.harmless || 0) / totalEngines) * 100).toFixed(1);
+            const undetPct = Math.max(0, 100 - Number(malPct) - Number(suspPct) - Number(harmPct)).toFixed(1);
+        %>
+        <div class="mt-3">
+            <div class="d-flex justify-content-between align-items-center small text-secondary mb-1">
+                <span>Engine Telemetry Distribution</span>
+                <span class="font-mono-data"><%= scan_meta.malicious %>/<%= scan_meta.total_engines %> flagged</span>
+            </div>
+            <div class="telemetry-bar" aria-hidden="true">
+                <div class="telemetry-bar-seg" style="width: <%= malPct %>%; background-color: var(--danger);"></div>
+                <div class="telemetry-bar-seg" style="width: <%= suspPct %>%; background-color: var(--warning);"></div>
+                <div class="telemetry-bar-seg" style="width: <%= harmPct %>%; background-color: var(--success);"></div>
+                <div class="telemetry-bar-seg" style="width: <%= undetPct %>%; background-color: var(--border-strong);"></div>
+            </div>
+        </div>
+
+        <div class="telemetry-grid">
+            <div class="telemetry-card">
+                <div class="metric-val <%= scan_meta.malicious > 0 ? 'text-danger' : 'text-success' %>">
+                    <%= scan_meta.malicious %>
+                </div>
+                <div class="metric-label">Malicious</div>
+            </div>
+            <div class="telemetry-card">
+                <div class="metric-val text-warning">
+                    <%= scan_meta.suspicious %>
+                </div>
+                <div class="metric-label">Suspicious</div>
+            </div>
+            <div class="telemetry-card">
+                <div class="metric-val text-success">
+                    <%= scan_meta.harmless %>
+                </div>
+                <div class="metric-label">Harmless</div>
+            </div>
+            <div class="telemetry-card">
+                <div class="metric-val text-secondary">
+                    <%= scan_meta.total_engines %>
+                </div>
+                <div class="metric-label">Total Engines</div>
+            </div>
+        </div>
+        <% } %>
+
+        <!-- AI Threat Intelligence Briefing -->
+        <% if (scan_result === 'virus' && explanation_items.length > 0) { %>
+        <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="fa-solid fa-microchip text-info me-2" aria-hidden="true"></i>AI Threat Intelligence Briefing
+                </h2>
+                <span class="font-mono-data small text-secondary">Synthesized via Llama 3 70B</span>
+            </div>
+
+            <div class="accordion" id="aiBriefingAccordion">
+                <% explanation_items.forEach(function([category, message], idx) { %>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button <%= idx === 0 ? '' : 'collapsed' %>" type="button" data-bs-toggle="collapse" data-bs-target="#briefingCollapse<%= idx + 1 %>">
+                            <span><%= category_labels[category] || category %></span>
+                        </button>
+                    </h3>
+                    <div id="briefingCollapse<%= idx + 1 %>" class="accordion-collapse collapse <%= idx === 0 ? 'show' : '' %>" data-bs-parent="#aiBriefingAccordion">
+                        <div class="accordion-body">
+                            <%- nl2br(message) %>
+                        </div>
+                    </div>
+                </div>
+                <% }); %>
+            </div>
+
+            <!-- Incident Remediation Steps -->
+            <div class="mt-3 p-3 rounded-2" style="background-color: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25);">
+                <h3 class="h6 text-danger fw-bold mb-2">
+                    <i class="fa-solid fa-shield-virus me-2" aria-hidden="true"></i>Recommended Containment Actions
+                </h3>
+                <ul class="text-secondary small mb-0 ps-3 d-grid gap-1">
+                    <li>Isolate the host from the corporate LAN/VLAN immediately to block lateral movement.</li>
+                    <li>Quarantine and remove matching SHA-256 artifacts across local and shared drives.</li>
+                    <li>Audit running processes, scheduled tasks, and startup registry keys for persistence.</li>
+                    <li>Rotate exposed credentials and update endpoint detection definitions.</li>
+                </ul>
+            </div>
+        </div>
+        <% } else if (scan_result === 'clean') { %>
+        <div class="mt-3 p-3 rounded-2" style="background-color: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+            <div class="d-flex align-items-center gap-2 text-success fw-semibold small mb-1">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                <span>Antivirus Integrity Confirmed</span>
+            </div>
+            <p class="text-secondary small mb-0">
+                No signatures matching known malware, spyware, ransomware, or cryptominers were flagged across the queried security engines.
+            </p>
+        </div>
+        <% } %>
+    </section>
+    <% } %>
+
+</div>
+
+<script>
+    const fileInput = document.getElementById('file');
+    const fileChosenLabel = document.getElementById('file-chosen');
+    const fileSizeBadge = document.getElementById('file-size-badge');
+    const dragDropArea = document.getElementById('drag-drop-area');
+    const scanForm = document.getElementById('scanForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const scanStatusContainer = document.getElementById('scanStatusContainer');
+    const scanStatusText = document.getElementById('scanStatusText');
+    const timerLabel = document.getElementById('timerLabel');
+    const copyHashBtn = document.getElementById('copyHashBtn');
+
+    function formatBytes(bytes) {
+        if (!bytes || bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function setChosenFile(file) {
+        if (file) {
+            fileChosenLabel.textContent = file.name;
+            fileSizeBadge.textContent = formatBytes(file.size);
+            fileSizeBadge.classList.remove('d-none');
+            dragDropArea.classList.add('has-file');
+        } else {
+            fileChosenLabel.textContent = 'No sample selected';
+            fileSizeBadge.classList.add('d-none');
+            dragDropArea.classList.remove('has-file');
+        }
+    }
+
+    fileInput.addEventListener('change', function () {
+        setChosenFile(fileInput.files.length ? fileInput.files[0] : null);
+    });
+
+    dragDropArea.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dragDropArea.classList.add('dragover');
+    });
+
+    dragDropArea.addEventListener('dragleave', function () {
+        dragDropArea.classList.remove('dragover');
+    });
+
+    dragDropArea.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dragDropArea.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            setChosenFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    dragDropArea.addEventListener('click', function () { fileInput.click(); });
+    dragDropArea.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+
+    scanForm.addEventListener('submit', function () {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i> Analyzing Sample...';
+        cancelBtn.disabled = true;
+        scanStatusContainer.classList.remove('d-none');
+
+        let seconds = 0;
+        setInterval(() => {
+            seconds++;
+            timerLabel.textContent = seconds + 's';
+            if (seconds === 4) {
+                scanStatusText.innerHTML = '<i class="fa-solid fa-shield-halved text-info me-1" aria-hidden="true"></i> Querying VirusTotal multi-engine verdicts...';
+            } else if (seconds === 10) {
+                scanStatusText.innerHTML = '<i class="fa-solid fa-brain text-info me-1" aria-hidden="true"></i> Synthesizing AI threat intelligence...';
+            }
+        }, 1000);
+    });
+
+    cancelBtn.addEventListener('click', function () {
+        fileInput.value = '';
+        setChosenFile(null);
+    });
+
+    if (copyHashBtn) {
+        copyHashBtn.addEventListener('click', function () {
+            const hash = document.getElementById('shaText').textContent;
+            navigator.clipboard.writeText(hash).then(() => {
+                copyHashBtn.innerHTML = '<i class="fa-solid fa-check text-success" aria-hidden="true"></i>';
+                setTimeout(() => {
+                    copyHashBtn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i>';
+                }, 2000);
+            });
+        });
+    }
+</script>
+
+<%- include('partials/footer') %>

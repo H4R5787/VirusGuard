@@ -1,0 +1,102 @@
+<%- include('partials/header') %>
+
+<div class="page-hero">
+    <div class="app-container">
+        <p class="font-mono-data small text-info mb-2">PLATFORM ARCHITECTURE &amp; AUTHOR</p>
+        <h1>About VirusGuard</h1>
+        <p>Automated multi-engine malware inspection and structured AI threat intelligence built for clarity.</p>
+    </div>
+</div>
+
+<div class="app-container" style="max-width: 920px; padding-bottom: 5rem;">
+
+    <div class="app-card p-4 mb-4">
+        <h2 class="h4 fw-bold mb-3">Origin &amp; Engineering Purpose</h2>
+        <p class="text-secondary mb-0" style="line-height: 1.75;">
+            Designed and engineered by <strong class="text-white">Harsh Vishwakarma</strong>, <strong class="text-white">VirusGuard</strong> addresses a persistent gap in malware triage: raw antivirus engines return terse hexadecimal hashes and vendor-specific labels that slow down remediation. By pairing VirusTotal API v3 multi-engine telemetry with live advisory correlation (CISA, BleepingComputer, The Hacker News) and Llama 3 70B threat synthesis, VirusGuard turns opaque signatures into practical containment guidance.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="app-card h-100 p-4">
+                <div class="font-mono-data small text-info mb-2">01 / PRIVACY</div>
+                <h3 class="h6 fw-bold mb-2">Ephemeral Quarantine</h3>
+                <p class="text-secondary small mb-0">Uploaded samples are staged with randomized identifiers and deleted immediately once inspection finishes.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="app-card h-100 p-4">
+                <div class="font-mono-data small text-info mb-2">02 / SPEED</div>
+                <h3 class="h6 fw-bold mb-2">Hash-First Lookup</h3>
+                <p class="text-secondary small mb-0">SHA-256 digest queries resolve known samples instantly before transmitting full payloads.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="app-card h-100 p-4">
+                <div class="font-mono-data small text-info mb-2">03 / INTELLIGENCE</div>
+                <h3 class="h6 fw-bold mb-2">Daily Advisory Sync</h3>
+                <p class="text-secondary small mb-0">Automated midnight ingestion links active CVE disclosures and IOCs directly to threat dossiers.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Creator & Lead Architect Section -->
+    <div class="app-card p-4 p-md-5 mb-4">
+        <div class="row align-items-start g-4">
+            <div class="col-md-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded mb-3" style="width: 64px; height: 64px; background-color: var(--accent-surface); border: 1px solid var(--accent-border);">
+                    <i class="fa-solid fa-user-shield fa-xl text-info" aria-hidden="true"></i>
+                </div>
+                <h2 class="h4 fw-bold mb-1">Harsh Vishwakarma</h2>
+                <p class="text-info small fw-semibold mb-1">DevOps Engineer — Cyber Security</p>
+                <p class="text-secondary small mb-3">Tata Consultancy Services (TCS)</p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="https://h4r5787.github.io/portfolio-Harsh-Vishwakarma/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light">
+                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                        <span>Portfolio</span>
+                    </a>
+                    <a href="https://github.com/H4R5787" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light">
+                        <i class="fab fa-github" aria-hidden="true"></i>
+                        <span>GitHub</span>
+                    </a>
+                    <a href="https://www.linkedin.com/in/harsh-vishwakarma-b88ab4410/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light">
+                        <i class="fab fa-linkedin" aria-hidden="true"></i>
+                        <span>LinkedIn</span>
+                    </a>
+                    <a href="mailto:vishwakarma.harsh.office@gmail.com" class="btn btn-sm btn-outline-light" aria-label="Email Harsh Vishwakarma">
+                        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <h3 class="font-mono-data small text-info mb-2">PROFESSIONAL BACKGROUND</h3>
+                <p class="text-secondary small mb-4" style="line-height: 1.7;">
+                    Computer Science graduate working full-time as a <strong class="text-white">DevOps Engineer — Cyber Security at Tata Consultancy Services (TCS)</strong>, specializing in application security testing for enterprise banking and financial applications. Experienced in Dynamic Application Security Testing (DAST), Veracode onboarding, REST API security auditing, and MFA/SSO authentication validation.
+                </p>
+
+                <h3 class="font-mono-data small text-info mb-2">CORE COMPETENCIES</h3>
+                <p class="text-white small mb-4" style="line-height: 1.7;">
+                    DAST Testing &middot; Veracode &middot; REST API Security &middot; MFA / SSO Validation &middot; OWASP Top 10 &middot; Burp Suite &middot; TypeScript &amp; Python &middot; DevSecOps &middot; Linux &amp; Bash
+                </p>
+
+                <h3 class="font-mono-data small text-info mb-2">CERTIFICATIONS &amp; HONORS</h3>
+                <ul class="list-unstyled text-secondary small mb-0 d-grid gap-2">
+                    <li><i class="fa-solid fa-certificate text-info me-2" aria-hidden="true"></i><strong class="text-white">Google Cybersecurity Professional Certificate</strong> — Coursera</li>
+                    <li><i class="fa-solid fa-shield-virus text-info me-2" aria-hidden="true"></i><strong class="text-white">Ethical Hacker Certification</strong> — Cisco</li>
+                    <li><i class="fa-solid fa-trophy text-warning me-2" aria-hidden="true"></i><strong class="text-white">Top 100, TCS HackQuest Season 9</strong> — National Cybersecurity Competition</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-center gap-3 pt-2">
+        <a href="/Missions" class="btn btn-outline-light">Our Mission &amp; Values</a>
+        <a href="/ContactUs" class="btn btn-primary">Contact Security Operations</a>
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>

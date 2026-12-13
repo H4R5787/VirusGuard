@@ -1,0 +1,74 @@
+<nav class="navbar navbar-expand-lg app-navbar sticky-top" aria-label="Primary Navigation">
+    <div class="app-container d-flex flex-wrap align-items-center justify-content-between">
+        <!-- Zone 1: Brand -->
+        <a class="navbar-brand" href="<%= session.get('name') ? '/scan' : '/' %>">
+            <i class="fa-solid fa-shield-halved brand-icon" aria-hidden="true"></i>
+            <span>VirusGuard</span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+
+        <!-- Zone 2 & 3: Nav Links + Account/Action -->
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav mx-lg-auto mb-2 mb-lg-0">
+                <% if (session.get('name')) { %>
+                <li class="nav-item">
+                    <a class="nav-link <%= request.path === '/scan' ? 'active' : '' %>" href="/scan">Scan Console</a>
+                </li>
+                <% } %>
+                <li class="nav-item">
+                    <a class="nav-link <%= (request.path === '/Attacks' || request.path.includes('/attacks/')) ? 'active' : '' %>" href="/Attacks">Threats</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link <%= request.path === '/Post' ? 'active' : '' %>" href="/Post">Advisories</a>
+                </li>
+                <% if (session.get('admin')) { %>
+                <li class="nav-item">
+                    <a class="nav-link <%= request.path === '/admin' ? 'active' : '' %>" href="/admin">Admin</a>
+                </li>
+                <% } else if (!session.get('name')) { %>
+                <li class="nav-item">
+                    <a class="nav-link <%= request.path === '/about' ? 'active' : '' %>" href="/about">About</a>
+                </li>
+                <% } %>
+                <% if (!session.get('admin')) { %>
+                <li class="nav-item">
+                    <a class="nav-link <%= request.path === '/Help' ? 'active' : '' %>" href="/Help">Help</a>
+                </li>
+                <% } %>
+                <li class="nav-item">
+                    <a class="nav-link <%= request.path === '/ContactUs' ? 'active' : '' %>" href="/ContactUs">Contact</a>
+                </li>
+            </ul>
+
+            <div class="d-flex align-items-center gap-3 pt-2 pt-lg-0">
+                <% if (session.get('name')) { %>
+                <div class="dropdown">
+                    <button class="btn btn-ghost btn-sm dropdown-toggle" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+                        <span><%= session.get('name') %></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                        <li class="px-3 py-2 border-bottom border-secondary border-opacity-25">
+                            <div class="small fw-semibold text-white"><%= session.get('name') %></div>
+                            <div class="small text-secondary text-truncate" style="max-width: 190px;"><%= session.get('email') %></div>
+                        </li>
+                        <li class="mt-1"><a class="dropdown-item" href="/scan"><i class="fa-solid fa-crosshairs me-2 text-secondary" aria-hidden="true"></i>Scan Console</a></li>
+                        <% if (session.get('admin')) { %>
+                        <li><a class="dropdown-item" href="/admin"><i class="fa-solid fa-sliders me-2 text-secondary" aria-hidden="true"></i>Admin Dashboard</a></li>
+                        <% } %>
+                        <li><a class="dropdown-item" href="/Help"><i class="fa-regular fa-circle-question me-2 text-secondary" aria-hidden="true"></i>Help &amp; FAQ</a></li>
+                        <li><hr class="dropdown-divider border-secondary border-opacity-25"></li>
+                        <li><a class="dropdown-item text-danger js-firebase-logout" href="/logout"><i class="fa-solid fa-arrow-right-from-bracket me-2" aria-hidden="true"></i>Sign Out</a></li>
+                    </ul>
+                </div>
+                <% } else { %>
+                <a class="nav-link m-0 px-2 <%= request.path === '/login' ? 'active' : '' %>" href="/login">Sign In</a>
+                <a class="btn btn-primary btn-sm" href="/Register">Get Started</a>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</nav>

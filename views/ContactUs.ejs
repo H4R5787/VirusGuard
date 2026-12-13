@@ -1,0 +1,286 @@
+<%- include('partials/header') %>
+
+<div class="page-hero">
+    <div class="app-container">
+        <p class="font-mono-data small text-info mb-2">SECURITY OPERATIONS &amp; INCIDENT TRIAGE</p>
+        <h1>Contact Security Operations</h1>
+        <p>
+            Direct communications for false-positive reviews, malware escalations, API integration questions, and national cyber crime reporting resources.
+        </p>
+    </div>
+</div>
+
+<div class="app-container" style="padding-bottom: 5rem;">
+
+    <!-- Emergency Triage Banner -->
+    <div class="app-card p-3 p-md-4 mb-4" style="border-color: var(--danger-border); background-color: var(--danger-bg);">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-start align-items-md-center gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-danger fa-lg mt-1 mt-md-0" aria-hidden="true"></i>
+                <div>
+                    <div class="fw-bold text-white">Active Cyber Attack or Financial Fraud?</div>
+                    <div class="text-secondary small">
+                        For unauthorized financial transfers or ransomware extortion, contact the <strong class="text-white">National Cyber Crime Helpline: 1930</strong> immediately.
+                    </div>
+                </div>
+            </div>
+            <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" class="btn btn-danger btn-sm">
+                <span>Report on cybercrime.gov.in</span>
+                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Interface -->
+    <div class="row g-4 mb-5">
+
+        <!-- Left Column: Direct Channels & Protocol -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <div class="app-card p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom border-secondary border-opacity-25">
+                    <h2 class="h5 fw-bold mb-0">VirusGuard SOC Desk</h2>
+                    <span class="semantic-label semantic-clean">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <span>ACTIVE TRIAGE</span>
+                    </span>
+                </div>
+
+                <p class="text-secondary small mb-4">
+                    Reach our security analysts for sample escalation, false-positive verification, and integration support.
+                </p>
+
+                <div class="d-grid gap-3">
+                    <div class="p-3 rounded border border-secondary border-opacity-25" style="background-color: var(--bg-primary);">
+                        <div class="small text-muted mb-1">Electronic Inquiries</div>
+                        <a href="mailto:soc@virusguard.security" class="font-mono-data small text-white fw-medium">
+                            soc@virusguard.security
+                        </a>
+                    </div>
+
+                    <div class="p-3 rounded border border-secondary border-opacity-25" style="background-color: var(--bg-primary);">
+                        <div class="small text-muted mb-1">Incident Escalation Hotline</div>
+                        <a href="tel:+18005550199" class="font-mono-data small text-white fw-medium">
+                            +1 (800) 555-0199
+                        </a>
+                    </div>
+
+                    <div class="p-3 rounded border border-secondary border-opacity-25" style="background-color: var(--bg-primary);">
+                        <div class="small text-muted mb-1">PGP Key Fingerprint</div>
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span id="pgpKey" class="font-mono-data small text-info">4A92 B1C8 038E 71FA</span>
+                            <button type="button" class="btn btn-ghost btn-sm p-1" style="min-height: 28px;" onclick="copyPGP()" aria-label="Copy PGP Fingerprint">
+                                <i class="fa-regular fa-copy" id="copyIcon" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-3 border-top border-secondary border-opacity-25 small text-secondary">
+                    Typical analyst response time: <strong class="text-white">&lt; 2 business hours</strong>
+                </div>
+            </div>
+
+            <!-- Emergency Incident Containment Protocol -->
+            <div class="app-card p-4" style="border-color: var(--warning-border);">
+                <div class="d-flex align-items-center gap-2 text-warning fw-bold mb-2">
+                    <i class="fa-solid fa-shield-virus" aria-hidden="true"></i>
+                    <h2 class="h6 fw-bold text-warning mb-0">Rapid Host Containment Protocol</h2>
+                </div>
+                <p class="text-secondary small mb-3">
+                    If active malware or ransomware is suspected on an endpoint:
+                </p>
+                <ul class="text-secondary small ps-3 mb-0 d-grid gap-2" style="line-height: 1.6;">
+                    <li><strong class="text-white">Disconnect Network Interfaces:</strong> Unplug Ethernet and disable Wi-Fi adapters immediately.</li>
+                    <li><strong class="text-white">Preserve Volatile Memory:</strong> Avoid rebooting hosts so RAM artifacts and keys remain intact for forensics.</li>
+                    <li><strong class="text-white">Isolate Backup Shares:</strong> Unmount external backup targets and rotate privileged credentials.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Right Column: Secure Inquiry Message Form -->
+        <div class="col-lg-7">
+            <div class="app-card p-4 p-md-5 h-100">
+                <div class="mb-4">
+                    <p class="font-mono-data small text-info mb-1">DIRECT INQUIRY GATEWAY</p>
+                    <h2 class="h4 fw-bold mb-1">Send Message to Security Operations</h2>
+                    <p class="text-secondary small mb-0">
+                        Submit malware hashes, false-positive reports, or platform questions directly to the administration desk.
+                    </p>
+                </div>
+
+                <form action="<%= url_for('ContactUs') %>" method="POST" id="contactForm">
+                    <input type="hidden" name="csrf_token" value="<%= csrf_token() %>">
+
+                    <div class="mb-3">
+                        <span class="form-label d-block">Quick Topic</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setSubject('False Positive Review')">
+                                False Positive Review
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setSubject('Malware Signature Investigation')">
+                                Malware Signature
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setSubject('API & DevSecOps Integration')">
+                                API Integration
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setSubject('General Security Question')">
+                                General Question
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="name" name="name" placeholder="Alex Morgan" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="alex@company.com" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="subject" name="subject" placeholder="e.g., False Positive Review for SHA-256 hash" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="message" class="form-label">Inquiry &amp; Context</label>
+                        <textarea class="form-control font-mono-data" id="message" name="message" rows="5" placeholder="Include relevant SHA-256 digests, OS environment, or specific questions..." required style="font-size: 0.875rem;"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" id="contactSubmitBtn">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                        <span>Submit Message</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statutory Reporting Directory -->
+    <div class="app-card p-4 p-md-5">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+            <div>
+                <p class="font-mono-data small text-info mb-1">STATUTORY ESCALATION PORTALS</p>
+                <h2 class="h4 fw-bold mb-1">National Cyber Crime Reporting Portals</h2>
+                <p class="text-secondary small mb-0">
+                    Official portals for filing First Information Reports (FIR) and reporting critical infrastructure incidents.
+                </p>
+            </div>
+            <span class="font-mono-data small text-secondary">Ministry of Home Affairs &amp; MeitY</span>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="p-4 rounded border border-secondary border-opacity-25 h-100 d-flex flex-column justify-content-between" style="background-color: var(--bg-primary);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="h6 fw-bold mb-0">National Cyber Crime Portal</h3>
+                            <span class="font-mono-data small text-info">Govt. of India</span>
+                        </div>
+                        <p class="text-secondary small mb-3">
+                            Report financial fraud, ransomware extortion, unauthorized access, and online harassment.
+                        </p>
+                        <div class="p-3 mb-3 rounded border border-success border-opacity-50 d-flex align-items-center justify-content-between" style="background-color: var(--success-bg);">
+                            <div>
+                                <div class="small text-secondary">Financial Fraud Helpline</div>
+                                <div class="h5 font-mono-data fw-bold text-success mb-0">1930</div>
+                            </div>
+                            <span class="font-mono-data small text-success">24x7 Toll-Free</span>
+                        </div>
+                        <ul class="text-secondary small ps-3 mb-4 d-grid gap-1">
+                            <li>UPI, card, and net-banking fraudulent transactions</li>
+                            <li>Ransomware extortion &amp; data compromise</li>
+                            <li>Phishing &amp; identity impersonation</li>
+                        </ul>
+                    </div>
+                    <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light w-100">
+                        <span>Visit cybercrime.gov.in</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-4 rounded border border-secondary border-opacity-25 h-100 d-flex flex-column justify-content-between" style="background-color: var(--bg-primary);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="h6 fw-bold mb-0">CERT-In Incident Response</h3>
+                            <span class="font-mono-data small text-info">National CERT</span>
+                        </div>
+                        <p class="text-secondary small mb-3">
+                            National nodal agency for computer security incident coordination under MeitY.
+                        </p>
+                        <div class="p-3 mb-3 rounded border border-info border-opacity-50 d-flex align-items-center justify-content-between" style="background-color: var(--info-bg);">
+                            <div>
+                                <div class="small text-secondary">Incident Response Desk</div>
+                                <div class="h5 font-mono-data fw-bold text-info mb-0">1800-11-4949</div>
+                            </div>
+                            <span class="font-mono-data small text-info">Nodal Desk</span>
+                        </div>
+                        <ul class="text-secondary small ps-3 mb-4 d-grid gap-1">
+                            <li>Critical zero-day security vulnerabilities</li>
+                            <li>Enterprise &amp; critical infrastructure intrusions</li>
+                            <li>Email logs to <span class="font-mono-data text-white">incident@cert-in.org.in</span></li>
+                        </ul>
+                    </div>
+                    <a href="https://www.cert-in.org.in/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light w-100">
+                        <span>Visit cert-in.org.in</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-3 rounded border border-secondary border-opacity-25" style="background-color: var(--bg-primary);">
+            <div class="fw-semibold text-white small mb-2">
+                <i class="fa-solid fa-clipboard-check text-info me-2" aria-hidden="true"></i>Evidence Checklist for Filing a Cyber Cell Police Report (FIR)
+            </div>
+            <div class="row g-2 text-secondary small">
+                <div class="col-md-3">
+                    <i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i> Bank statements &amp; UTR IDs
+                </div>
+                <div class="col-md-3">
+                    <i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i> Raw email headers (.eml/.msg)
+                </div>
+                <div class="col-md-3">
+                    <i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i> Phishing URLs &amp; sender IDs
+                </div>
+                <div class="col-md-3">
+                    <i class="fa-solid fa-check text-success me-1" aria-hidden="true"></i> System logs &amp; SHA-256 hashes
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function setSubject(topic) {
+        const subjectInput = document.getElementById('subject');
+        subjectInput.value = topic;
+        subjectInput.focus();
+    }
+
+    function copyPGP() {
+        const keyText = document.getElementById('pgpKey').innerText;
+        navigator.clipboard.writeText(keyText).then(() => {
+            const icon = document.getElementById('copyIcon');
+            icon.className = 'fa-solid fa-check text-success';
+            setTimeout(() => {
+                icon.className = 'fa-regular fa-copy';
+            }, 2000);
+        });
+    }
+
+    const contactForm = document.getElementById('contactForm');
+    const contactSubmitBtn = document.getElementById('contactSubmitBtn');
+    contactForm.addEventListener('submit', function () {
+        contactSubmitBtn.disabled = true;
+        contactSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i> Sending Message...';
+    });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,272 @@
+<%- include('partials/header') %>
+
+<div class="app-container" style="padding-top: 2.5rem; padding-bottom: 4.5rem;">
+
+    <!-- Admin Header -->
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div>
+            <p class="font-mono-data small text-info mb-1">ADMINISTRATIVE WORKSPACE</p>
+            <h1 class="h2 fw-bold mb-0">System Administration &amp; Governance</h1>
+        </div>
+        <div class="meta-line">
+            <span>Authenticated Administrator</span>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <span class="font-mono-data"><%= session.get('email') %></span>
+        </div>
+    </div>
+
+    <!-- Full-Width Tabular KPI Strip -->
+    <div class="kpi-strip mb-4" role="region" aria-label="System Metrics">
+        <div class="kpi-cell">
+            <div class="kpi-value"><%= pagination.total %></div>
+            <div class="kpi-label">Registered Users</div>
+        </div>
+        <div class="kpi-cell">
+            <div class="kpi-value"><%= total_messages %></div>
+            <div class="kpi-label">Contact Inquiries</div>
+        </div>
+        <div class="kpi-cell">
+            <div class="kpi-value"><%= total_advisories %></div>
+            <div class="kpi-label">CVE Advisories</div>
+        </div>
+        <div class="kpi-cell">
+            <div class="kpi-value"><%= total_intel_updates %></div>
+            <div class="kpi-label">Threat Intel Updates</div>
+        </div>
+    </div>
+
+    <!-- Threat Feed Synchronization Controls -->
+    <div class="app-card p-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">Threat Intelligence &amp; Advisory Ingestion</h2>
+                <p class="text-secondary small mb-0">
+                    Automated daily ingestion runs at 00:00 UTC across CISA bulletins, BleepingComputer, and The Hacker News. Trigger manual synchronization below when needed.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                <form action="<%= url_for('admin_sync_threat_intel') %>" method="POST" class="mb-0">
+                    <input type="hidden" name="csrf_token" value="<%= csrf_token() %>">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-database" aria-hidden="true"></i>
+                        <span>Sync Threat Intel</span>
+                    </button>
+                </form>
+
+                <form action="<%= url_for('admin_sync_advisories') %>" method="POST" class="mb-0">
+                    <input type="hidden" name="csrf_token" value="<%= csrf_token() %>">
+                    <button type="submit" class="btn btn-outline-light btn-sm">
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                        <span>Sync CVE Advisories</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: User Management -->
+    <div class="app-card p-4 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">User Directory &amp; Role Management</h2>
+                <p class="text-secondary small mb-0">
+                    Search authenticated user accounts and manage access privileges.
+                </p>
+            </div>
+            <form action="<%= url_for('admin') %>" method="GET" class="d-flex gap-2" style="min-width: 260px; max-width: 360px; width: 100%;">
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    </span>
+                    <input type="search" name="q" class="form-control" placeholder="Search name or email…" value="<%= search %>" aria-label="Search users">
+                    <% if (search) { %>
+                    <a href="<%= url_for('admin') %>" class="btn btn-outline-light" aria-label="Clear search">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </a>
+                    <% } %>
+                </div>
+            </form>
+        </div>
+
+        <% if (users && users.length > 0) { %>
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User Name</th>
+                        <th>Email Address</th>
+                        <th>Role</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const user of users) { %>
+                    <tr>
+                        <td class="font-mono-data text-secondary">#<%= user.id %></td>
+                        <td class="fw-semibold text-white"><%= user.name %></td>
+                        <td class="font-mono-data text-secondary small"><%= user.email %></td>
+                        <td>
+                            <% if (user.is_admin) { %>
+                            <span class="role-admin">
+                                <i class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>Administrator
+                            </span>
+                            <% } else { %>
+                            <span class="role-user">Standard User</span>
+                            <% } %>
+                        </td>
+                        <td class="text-end">
+                            <% if (user.email === session.get('email')) { %>
+                            <span class="font-mono-data small text-muted">Current Session</span>
+                            <% } else { %>
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal<%= user.id %>">
+                                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                <span>Delete</span>
+                            </button>
+                            <% } %>
+                        </td>
+                    </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Delete User Confirmation Modals (placed outside table for valid HTML) -->
+        <% for (const user of users) { %>
+            <% if (user.email !== session.get('email')) { %>
+            <div class="modal fade" id="deleteModal<%= user.id %>" tabindex="-1" aria-labelledby="modalLabel<%= user.id %>" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+                        <div class="modal-header border-secondary border-opacity-25">
+                            <h3 class="modal-title h5 fw-bold text-danger" id="modalLabel<%= user.id %>">
+                                <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Delete User Account
+                            </h3>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-secondary">
+                            Permanently delete <strong class="text-white"><%= user.name %></strong> (<span class="font-mono-data text-white"><%= user.email %></span>)? Associated session access will be revoked immediately.
+                        </div>
+                        <div class="modal-footer border-secondary border-opacity-25">
+                            <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                            <form action="<%= url_for('delete_user', { user_id: user.id }) %>" method="POST" class="mb-0">
+                                <input type="hidden" name="csrf_token" value="<%= csrf_token() %>">
+                                <button type="submit" class="btn btn-danger btn-sm">Confirm Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <% } %>
+        <% } %>
+
+        <% if (pagination.pages > 1) { %>
+        <nav aria-label="User pagination" class="mt-4">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item <%= !pagination.has_prev ? 'disabled' : '' %>">
+                    <a class="page-link" href="<%= pagination.has_prev ? url_for('admin', { page: pagination.prev_num, q: search }) : '#' %>">Previous</a>
+                </li>
+                <% for (const p of pagination.iter_pages()) { %>
+                <li class="page-item <%= p === pagination.page ? 'active' : '' %> <%= !p ? 'disabled' : '' %>">
+                    <% if (p) { %>
+                    <a class="page-link" href="<%= url_for('admin', { page: p, q: search }) %>"><%= p %></a>
+                    <% } else { %>
+                    <span class="page-link">&hellip;</span>
+                    <% } %>
+                </li>
+                <% } %>
+                <li class="page-item <%= !pagination.has_next ? 'disabled' : '' %>">
+                    <a class="page-link" href="<%= pagination.has_next ? url_for('admin', { page: pagination.next_num, q: search }) : '#' %>">Next</a>
+                </li>
+            </ul>
+        </nav>
+        <% } %>
+
+        <% } else { %>
+        <div class="text-center py-5 text-secondary">
+            <i class="fa-solid fa-user-slash fa-2x mb-2 text-muted" aria-hidden="true"></i>
+            <p class="mb-0"><%= search ? `No users found matching “${search}”.` : 'No registered users found.' %></p>
+        </div>
+        <% } %>
+    </div>
+
+    <!-- Section 2: Contact Inquiries -->
+    <div class="app-card p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">Contact Messages &amp; Inquiries</h2>
+                <p class="text-secondary small mb-0">Messages submitted through the public SOC Contact portal.</p>
+            </div>
+            <span class="font-mono-data small text-secondary">Total: <%= total_messages %></span>
+        </div>
+
+        <% if (messages && messages.length > 0) { %>
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Sender</th>
+                        <th>Subject</th>
+                        <th>Message</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const msg of messages) { %>
+                    <tr>
+                        <td class="font-mono-data text-muted small" style="white-space: nowrap;">
+                            <%= formatDateTime(msg.created_at, 'Recent') %>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-white"><%= msg.name %></div>
+                            <div class="small text-secondary font-mono-data"><%= msg.email %></div>
+                        </td>
+                        <td class="text-info fw-semibold"><%= msg.subject %></td>
+                        <td class="text-secondary small" style="max-width: 340px;">
+                            <%= msg.message %>
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteMsgModal<%= msg.id %>" aria-label="Delete message from <%= msg.name %>">
+                                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+
+        <% for (const msg of messages) { %>
+        <div class="modal fade" id="deleteMsgModal<%= msg.id %>" tabindex="-1" aria-labelledby="msgModalLabel<%= msg.id %>" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+                    <div class="modal-header border-secondary border-opacity-25">
+                        <h3 class="modal-title h5 fw-bold text-danger" id="msgModalLabel<%= msg.id %>">Delete Inquiry</h3>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-secondary">
+                        Remove message <strong class="text-white">“<%= msg.subject %>”</strong> from <%= msg.name %>?
+                    </div>
+                    <div class="modal-footer border-secondary border-opacity-25">
+                        <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <form action="<%= url_for('delete_message', { message_id: msg.id }) %>" method="POST" class="mb-0">
+                            <input type="hidden" name="csrf_token" value="<%= csrf_token() %>">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete Message</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <% } %>
+
+        <% } else { %>
+        <div class="text-center py-4 text-secondary">
+            <i class="fa-regular fa-envelope-open fa-2x mb-2 text-muted" aria-hidden="true"></i>
+            <p class="mb-0 small">No contact inquiries have been received yet.</p>
+        </div>
+        <% } %>
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>

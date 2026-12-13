@@ -1,0 +1,219 @@
+<%- include('partials/header') %>
+
+<div class="app-container" style="max-width: 960px; padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb & Last Synced Meta -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="/Attacks" class="text-secondary">Threat Library</a></li>
+                <li class="breadcrumb-item text-white" aria-current="page"><%= attack.title %></li>
+            </ol>
+        </nav>
+        <div class="font-mono-data small text-secondary">
+            Updated <%= formatDate(attack.last_updated, 'Daily') %>
+        </div>
+    </div>
+
+    <!-- Hero Image Banner -->
+    <div class="mb-4 overflow-hidden rounded-3 border border-secondary border-opacity-25">
+        <% if (attack.hero_img) { %>
+        <img
+            src="<%= attack.hero_img %>"
+            alt="<%= attack.title %> overview illustration"
+            class="w-100 d-block"
+            style="max-height: 360px; object-fit: cover;"
+            referrerpolicy="no-referrer"
+            onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+        >
+        <div class="media-fallback d-none" style="max-height: 280px;">
+            <i class="fa-solid fa-shield-virus fa-3x text-info opacity-50" aria-hidden="true"></i>
+            <span class="font-mono-data small"><%= attack.title %> Dossier</span>
+        </div>
+        <% } else { %>
+        <div class="media-fallback" style="max-height: 280px;">
+            <i class="fa-solid fa-shield-virus fa-3x text-info opacity-50" aria-hidden="true"></i>
+            <span class="font-mono-data small"><%= attack.title %> Dossier</span>
+        </div>
+        <% } %>
+    </div>
+
+    <!-- Threat Vector Header -->
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+        <div>
+            <div class="meta-line mb-2">
+                <span class="font-mono-data text-info"><%= attack.category || 'Threat Vector' %></span>
+                <% if (attack.is_emerging) { %>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span class="semantic-label semantic-critical">
+                    <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                    <span>EMERGING THREAT</span>
+                </span>
+                <% } %>
+            </div>
+            <h1 class="h2 fw-bold mb-0"><%= attack.long_title %></h1>
+        </div>
+        <% if (attack.external_link) { %>
+        <a href="<%= attack.external_link %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm">
+            <span>Reference Lab</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+        <% } %>
+    </div>
+
+    <!-- Executive Summary -->
+    <div class="app-card p-4 mb-4">
+        <h2 class="font-mono-data small text-info mb-2">EXECUTIVE DOSSIER BRIEFING</h2>
+        <p class="text-primary mb-0" style="line-height: 1.75; font-size: 1.02rem;"><%= attack.intro %></p>
+    </div>
+
+    <!-- Core Attack Anatomy Sections -->
+    <h2 class="h4 fw-bold mb-3">Attack Mechanics &amp; Execution Breakdown</h2>
+    <div class="accordion mb-5" id="attackAccordion">
+        <% (attack.sections || []).forEach(function(section, idx) { %>
+        <div class="accordion-item">
+            <h3 class="accordion-header">
+                <button class="accordion-button <%= idx === 0 ? '' : 'collapsed' %>" type="button" data-bs-toggle="collapse" data-bs-target="#attackSection<%= idx + 1 %>">
+                    <span><%= section.heading %></span>
+                </button>
+            </h3>
+            <div id="attackSection<%= idx + 1 %>" class="accordion-collapse collapse <%= idx === 0 ? 'show' : '' %>" data-bs-parent="#attackAccordion">
+                <div class="accordion-body">
+                    <%- nl2br(section.body) %>
+                </div>
+            </div>
+        </div>
+        <% }); %>
+    </div>
+
+    <!-- Active Threat Intelligence & IOCs -->
+    <section class="mb-5" aria-label="Active Threat Intelligence">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h4 fw-bold mb-0">Active Threat Intelligence &amp; IOCs</h2>
+            <span class="font-mono-data small text-secondary">Synced from CISA &amp; Security Feeds</span>
+        </div>
+
+        <% if (intel_updates && intel_updates.length > 0) { %>
+            <div class="d-grid gap-3">
+                <% intel_updates.forEach(function(item, iIdx) { %>
+                <article class="app-card p-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="meta-line">
+                            <span class="semantic-label semantic-high">
+                                <i class="fa-solid fa-radar" aria-hidden="true"></i>
+                                <span><%= item.update_type %></span>
+                            </span>
+                            <% if (item.cve_id) { %>
+                            <span class="meta-sep" aria-hidden="true">&middot;</span>
+                            <span class="font-mono-data text-info"><%= item.cve_id %></span>
+                            <% } %>
+                            <span class="meta-sep" aria-hidden="true">&middot;</span>
+                            <span><%= item.source_name %></span>
+                        </div>
+                        <span class="font-mono-data small text-muted">
+                            <%= formatDate(item.published_date, 'Recent') %>
+                        </span>
+                    </div>
+
+                    <h3 class="h5 fw-bold mb-2">
+                        <a href="<%= item.source_url %>" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-none">
+                            <%= item.title %>
+                        </a>
+                    </h3>
+
+                    <p class="text-secondary small mb-3" style="line-height: 1.65;"><%= item.summary %></p>
+
+                    <% if (item.iocs) { %>
+                    <div class="hash-container mb-3">
+                        <div>
+                            <span class="text-muted me-2">IOCs:</span>
+                            <span id="iocText<%= iIdx %>" class="text-info"><%= item.iocs %></span>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm p-1 copy-ioc-btn" style="min-height: 28px;" data-target="iocText<%= iIdx %>" aria-label="Copy IOCs">
+                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <% } %>
+
+                    <div class="d-flex align-items-center justify-content-between pt-3 border-top border-secondary border-opacity-25">
+                        <span class="text-muted small">Source: <%= item.source_name %></span>
+                        <a href="<%= item.source_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm">
+                            <span>Original Advisory</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </article>
+                <% }); %>
+            </div>
+        <% } else { %>
+            <div class="app-card text-center py-4 text-secondary">
+                <i class="fa-solid fa-radar fa-2x text-muted mb-2" aria-hidden="true"></i>
+                <p class="mb-0 small">No active campaigns targeting this vector in the last 24 hours. Automated feed ingestion runs daily at 00:00 UTC.</p>
+            </div>
+        <% } %>
+    </section>
+
+    <!-- Callout Box -->
+    <div class="app-card p-4 p-md-5 mb-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3" style="border-color: var(--accent-border);">
+        <div>
+            <h2 class="h5 fw-bold mb-1">Inspect a Suspicious Artifact</h2>
+            <p class="text-secondary small mb-0">
+                Submit payloads to VirusGuard's multi-engine console for VirusTotal verification and Llama 3 triage guidance.
+            </p>
+        </div>
+        <a href="<%= session.get('name') ? '/scan' : '/Register' %>" class="btn btn-primary">
+            <span>Open Scan Console</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+
+    <!-- Related Threat Vectors -->
+    <% if (related && related.length > 0) { %>
+    <h2 class="h4 fw-bold mb-3">Related Attack Vectors</h2>
+    <div class="row g-4">
+        <% for (const r of related) { %>
+        <div class="col-md-4">
+            <div class="app-card card-hover h-100 d-flex flex-column p-3">
+                <% if (r.card_img) { %>
+                <img
+                    src="<%= url_for('static', { filename: 'Attacks/Card/' + r.card_img }) %>"
+                    alt="<%= r.title %>"
+                    class="card-media mb-3"
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                    onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                >
+                <div class="media-fallback d-none mb-3">
+                    <i class="fa-solid fa-shield-halved fa-lg text-info opacity-50" aria-hidden="true"></i>
+                </div>
+                <% } %>
+                <h3 class="h6 fw-bold mb-1"><%= r.title %></h3>
+                <p class="text-secondary small flex-grow-1 mb-3"><%= r.desc %></p>
+                <a href="/attacks/<%= r.slug %>" class="btn btn-outline-light btn-sm mt-auto">
+                    View Dossier
+                </a>
+            </div>
+        </div>
+        <% } %>
+    </div>
+    <% } %>
+
+</div>
+
+<script>
+    document.querySelectorAll('.copy-ioc-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const targetId = btn.getAttribute('data-target');
+            const textEl = document.getElementById(targetId);
+            if (!textEl) return;
+            navigator.clipboard.writeText(textEl.textContent).then(function () {
+                btn.innerHTML = '<i class="fa-solid fa-check text-success" aria-hidden="true"></i>';
+                setTimeout(function () {
+                    btn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i>';
+                }, 2000);
+            });
+        });
+    });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,129 @@
+<%- include('partials/header') %>
+
+<div class="page-hero">
+    <div class="app-container">
+        <p class="font-mono-data small text-info mb-2">DOCUMENTATION &amp; SUPPORT</p>
+        <h1>Help &amp; Security Knowledge Center</h1>
+        <p>Operational guidance, supported file specifications, and answers to frequently asked questions.</p>
+    </div>
+</div>
+
+<div class="app-container" style="max-width: 900px; padding-bottom: 5rem;">
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="app-card h-100 p-4">
+                <i class="fa-solid fa-circle-question fa-lg mb-3 text-info" aria-hidden="true"></i>
+                <h2 class="h6 fw-bold mb-2">File Analysis</h2>
+                <p class="text-secondary small mb-0">Supported file formats, 32 MB upload limit, and hash lookup behavior.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="app-card h-100 p-4">
+                <i class="fa-solid fa-headset fa-lg mb-3 text-info" aria-hidden="true"></i>
+                <h2 class="h6 fw-bold mb-2">SOC Escalation</h2>
+                <p class="text-secondary small mb-0">Direct escalation channels for false positives and urgent incidents.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="app-card h-100 p-4">
+                <i class="fa-solid fa-book-bookmark fa-lg mb-3 text-info" aria-hidden="true"></i>
+                <h2 class="h6 fw-bold mb-2">Response Playbooks</h2>
+                <p class="text-secondary small mb-0">Practical endpoint containment and verification guidelines.</p>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h4 fw-bold mb-3">Frequently Asked Questions</h2>
+    <div class="accordion mb-5" id="faqAccordion">
+        <div class="accordion-item">
+            <h3 class="accordion-header">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                    <span>How does VirusGuard scan submitted files?</span>
+                </button>
+            </h3>
+            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    When you upload a file, VirusGuard computes its SHA-256 digest and queries VirusTotal API v3 across 70+ antivirus engines. If malicious detections are found, Llama 3 70B translates the engine signatures into a four-part summary covering context, execution mechanics, and remediation steps.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h3 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                    <span>Are uploaded files stored permanently?</span>
+                </button>
+            </h3>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    <strong>No.</strong> Uploaded files are written under randomized filenames inside an ephemeral quarantine directory and deleted immediately once VirusTotal submission completes.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h3 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                    <span>What file types and sizes are supported?</span>
+                </button>
+            </h3>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Files up to 32 MB are supported directly, including executables (.exe, .dll, .bin), archives (.zip, .7z, .tar, .gz), office documents (.pdf, .docx, .xlsx), and scripts (.py, .js, .sh, .bat).
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h3 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                    <span>Who receives automated SOC email alerts?</span>
+                </button>
+            </h3>
+            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    When <code>ALERT_RECIPIENT_EMAIL</code> and SMTP settings are configured, VirusGuard dispatches incident alerts automatically whenever a sample triggers malicious antivirus detections.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Guides List -->
+    <div class="app-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Security Guides &amp; Reference Topics</h2>
+        <div class="d-grid gap-3">
+            <div class="pb-3 border-bottom border-secondary border-opacity-25 d-flex align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="text-white fw-semibold">Interpreting Multi-Engine Detection Ratios</div>
+                    <div class="text-secondary small">Distinguishing isolated false positives from confirmed malicious consensus.</div>
+                </div>
+                <span class="font-mono-data small text-info flex-shrink-0">GUIDE</span>
+            </div>
+            <div class="pb-3 border-bottom border-secondary border-opacity-25 d-flex align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="text-white fw-semibold">Cryptographic Hash Verification (SHA-256)</div>
+                    <div class="text-secondary small">Validating file integrity and cross-referencing known IOC digests.</div>
+                </div>
+                <span class="font-mono-data small text-info flex-shrink-0">REFERENCE</span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="text-white fw-semibold">Endpoint Isolation Protocols</div>
+                    <div class="text-secondary small">Immediate containment actions to block lateral movement after detection.</div>
+                </div>
+                <span class="font-mono-data small text-info flex-shrink-0">CHECKLIST</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center pt-2">
+        <a href="/ContactUs" class="btn btn-outline-light">
+            <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+            <span>Contact Security Operations</span>
+        </a>
+    </div>
+
+</div>
+
+<%- include('partials/footer') %>
