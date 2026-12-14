@@ -103,6 +103,30 @@ class InMemoryStore {
     return user;
   }
 
+  upsertFirebaseUser(input: { name: string; email: string; is_admin: boolean }): User {
+    const normalized = input.email.trim().toLowerCase();
+    const existing = this.findUserByEmail(normalized);
+    if (existing) {
+      if (input.name && existing.name !== input.name) {
+        existing.name = input.name.trim();
+      }
+      if (input.is_admin) {
+        existing.is_admin = true;
+      }
+      return existing;
+    }
+    const user: User = {
+      id: this.nextUserId++,
+      name: input.name.trim() || normalized,
+      email: normalized,
+      password: '',
+      is_admin: Boolean(input.is_admin),
+      created_at: new Date(),
+    };
+    this.users.push(user);
+    return user;
+  }
+
   checkUserPassword(user: User, plainPassword: string): boolean {
     if (!user.password || !plainPassword) return false;
     try {

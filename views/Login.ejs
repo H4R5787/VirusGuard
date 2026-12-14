@@ -2,6 +2,7 @@
 
 <div class="auth-shell">
     <div class="auth-card">
+        <div id="loginFormSection">
         <div class="mb-4">
             <div class="d-inline-flex align-items-center justify-content-center rounded mb-3" style="width: 44px; height: 44px; background-color: var(--accent-surface); border: 1px solid var(--accent-border);">
                 <i class="fa-solid fa-shield-halved text-info" aria-hidden="true"></i>
@@ -46,17 +47,30 @@
                 <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
             </button>
 
+            <div class="d-flex align-items-center gap-3 my-3">
+                <hr class="flex-grow-1 border-secondary border-opacity-25 m-0">
+                <span class="small text-muted text-uppercase font-mono-data">or</span>
+                <hr class="flex-grow-1 border-secondary border-opacity-25 m-0">
+            </div>
+
+            <button type="button" class="btn btn-outline-light w-100" id="googleSignInBtn">
+                <i class="fa-brands fa-google" aria-hidden="true"></i>
+                <span>Continue with Google</span>
+            </button>
+
             <div class="text-center mt-4 pt-3 border-top border-secondary border-opacity-25">
                 <p class="small text-secondary mb-0">
                     New to VirusGuard? <a href="/Register" class="text-info fw-semibold">Create an account</a>
                 </p>
             </div>
         </form>
+        </div>
+        <%- include('partials/verification_screen') %>
     </div>
 </div>
 
 <script type="module">
-    import { signInWithEmail } from "<%= url_for('static', { filename: 'js/firebase-auth.js' }) %>";
+    import { signInWithEmail, signInWithGoogle } from "<%= url_for('static', { filename: 'js/firebase-auth.js' }) %>";
 
     const toggleBtn = document.getElementById('togglePassword');
     const passwordInput = document.getElementById('password');
@@ -64,9 +78,11 @@
     const toggleIcon = document.getElementById('togglePasswordIcon');
     const loginForm = document.getElementById('loginForm');
     const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+    const googleSignInBtn = document.getElementById('googleSignInBtn');
     const loginErrorAlert = document.getElementById('loginErrorAlert');
     const loginErrorText = document.getElementById('loginErrorText');
     const defaultBtnHtml = loginSubmitBtn.innerHTML;
+    const defaultGoogleBtnHtml = googleSignInBtn.innerHTML;
 
     function showError(msg) {
         loginErrorText.textContent = msg;
@@ -85,6 +101,16 @@
         toggleIcon.classList.toggle('fa-eye-slash');
     });
 
+    const loginFormSection = document.getElementById('loginFormSection');
+    const verificationScreen = document.getElementById('verificationScreen');
+    const verificationEmail = document.getElementById('verificationEmail');
+
+    function showVerificationScreen(userEmail) {
+        verificationEmail.textContent = userEmail;
+        loginFormSection.classList.add('d-none');
+        verificationScreen.classList.remove('d-none');
+    }
+
     loginForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         clearError();
@@ -101,12 +127,37 @@
         loginSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i> Signing in...';
 
         try {
-            const redirectUrl = await signInWithEmail(email, password);
-            window.location.href = redirectUrl;
+            const result = await signInWithEmail(email, password);
+            if (result && result.status === 'verification_required') {
+                showVerificationScreen(result.email || email);
+                return;
+            }
+            window.location.href = (result && result.redirect) || '/scan';
         } catch (err) {
             showError((err && err.message) || 'Email or password is incorrect');
             loginSubmitBtn.disabled = false;
             loginSubmitBtn.innerHTML = defaultBtnHtml;
+        }
+    });
+
+    googleSignInBtn.addEventListener('click', async function () {
+        clearError();
+        googleSignInBtn.disabled = true;
+        loginSubmitBtn.disabled = true;
+        googleSignInBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i> Connecting to Google...';
+
+        try {
+            const result = await signInWithGoogle();
+            if (result && result.status === 'verification_required') {
+                showVerificationScreen(result.email || '');
+                return;
+            }
+            window.location.href = (result && result.redirect) || '/scan';
+        } catch (err) {
+            showError((err && err.message) || 'Unable to sign in with Google.');
+            googleSignInBtn.disabled = false;
+            loginSubmitBtn.disabled = false;
+            googleSignInBtn.innerHTML = defaultGoogleBtnHtml;
         }
     });
 </script>

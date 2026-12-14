@@ -46,6 +46,7 @@ async function getGooglePublicCerts(): Promise<Record<string, string>> {
 export interface VerifiedFirebaseUser {
   uid: string;
   email: string;
+  emailVerified: boolean;
 }
 
 interface JwtHeader {
@@ -58,6 +59,7 @@ interface FirebaseJwtPayload {
   iss?: string;
   sub?: string;
   email?: string;
+  email_verified?: boolean;
   exp?: number;
   iat?: number;
   auth_time?: number;
@@ -122,5 +124,6 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFi
   return {
     uid: payload.sub,
     email: typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '',
+    emailVerified: Boolean(payload.email_verified),
   };
 }

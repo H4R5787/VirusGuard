@@ -2,6 +2,7 @@
 
 <div class="auth-shell">
     <div class="auth-card">
+        <div id="registerFormSection">
         <div class="mb-4">
             <div class="d-inline-flex align-items-center justify-content-center rounded mb-3" style="width: 44px; height: 44px; background-color: var(--accent-surface); border: 1px solid var(--accent-border);">
                 <i class="fa-solid fa-user-plus text-info" aria-hidden="true"></i>
@@ -63,17 +64,30 @@
                 <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
 
+            <div class="d-flex align-items-center gap-3 my-3">
+                <hr class="flex-grow-1 border-secondary border-opacity-25 m-0">
+                <span class="small text-muted text-uppercase font-mono-data">or</span>
+                <hr class="flex-grow-1 border-secondary border-opacity-25 m-0">
+            </div>
+
+            <button type="button" class="btn btn-outline-light w-100" id="googleSignInBtn">
+                <i class="fa-brands fa-google" aria-hidden="true"></i>
+                <span>Continue with Google</span>
+            </button>
+
             <div class="text-center mt-4 pt-3 border-top border-secondary border-opacity-25">
                 <p class="small text-secondary mb-0">
                     Already have an account? <a href="/login" class="text-info fw-semibold">Sign in</a>
                 </p>
             </div>
         </form>
+        </div>
+        <%- include('partials/verification_screen') %>
     </div>
 </div>
 
 <script type="module">
-    import { signUpWithEmail } from "<%= url_for('static', { filename: 'js/firebase-auth.js' }) %>";
+    import { signUpWithEmail, signInWithGoogle } from "<%= url_for('static', { filename: 'js/firebase-auth.js' }) %>";
 
     const toggleBtn = document.getElementById('togglePassword');
     const passwordInput = document.getElementById('password');
@@ -84,9 +98,11 @@
     const strengthScore = document.getElementById('strengthScore');
     const registerForm = document.getElementById('registerForm');
     const regSubmitBtn = document.getElementById('regSubmitBtn');
+    const googleSignInBtn = document.getElementById('googleSignInBtn');
     const registerErrorAlert = document.getElementById('registerErrorAlert');
     const registerErrorText = document.getElementById('registerErrorText');
     const defaultBtnHtml = regSubmitBtn.innerHTML;
+    const defaultGoogleBtnHtml = googleSignInBtn.innerHTML;
 
     function showError(msg) {
         registerErrorText.textContent = msg;
@@ -137,6 +153,16 @@
         strengthScore.textContent = meta.score;
     });
 
+    const registerFormSection = document.getElementById('registerFormSection');
+    const verificationScreen = document.getElementById('verificationScreen');
+    const verificationEmail = document.getElementById('verificationEmail');
+
+    function showVerificationScreen(userEmail) {
+        verificationEmail.textContent = userEmail;
+        registerFormSection.classList.add('d-none');
+        verificationScreen.classList.remove('d-none');
+    }
+
     registerForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         clearError();
@@ -159,12 +185,39 @@
         regSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i> Creating Account...';
 
         try {
-            const redirectUrl = await signUpWithEmail(email, password, displayName);
-            window.location.href = redirectUrl;
+            const result = await signUpWithEmail(email, password, displayName);
+            if (result && result.status === 'verification_required') {
+                showVerificationScreen(result.email || email);
+                return;
+            }
+            if (result && result.redirect) {
+                window.location.href = result.redirect;
+            }
         } catch (err) {
             showError((err && err.message) || 'Unable to create account.');
             regSubmitBtn.disabled = false;
             regSubmitBtn.innerHTML = defaultBtnHtml;
+        }
+    });
+
+    googleSignInBtn.addEventListener('click', async function () {
+        clearError();
+        googleSignInBtn.disabled = true;
+        regSubmitBtn.disabled = true;
+        googleSignInBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i> Connecting to Google...';
+
+        try {
+            const result = await signInWithGoogle();
+            if (result && result.status === 'verification_required') {
+                showVerificationScreen(result.email || '');
+                return;
+            }
+            window.location.href = (result && result.redirect) || '/scan';
+        } catch (err) {
+            showError((err && err.message) || 'Unable to sign in with Google.');
+            googleSignInBtn.disabled = false;
+            regSubmitBtn.disabled = false;
+            googleSignInBtn.innerHTML = defaultGoogleBtnHtml;
         }
     });
 </script>

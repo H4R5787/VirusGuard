@@ -78,6 +78,15 @@ const explanation_items = (all_flashes || []).filter(([cat]) => Object.prototype
                         </p>
                     </div>
 
+                    <div class="mt-3">
+                        <label for="scanFolderInput" class="form-label small text-secondary mb-1">
+                            <i class="fa-regular fa-folder text-info me-1" aria-hidden="true"></i>Save Scan Result to Workspace Folder (Optional)
+                        </label>
+                        <select class="form-select" id="scanFolderInput" name="folder_id">
+                            <option value="">No folder (Root workspace)</option>
+                        </select>
+                    </div>
+
                     <div class="d-flex flex-wrap gap-2 mt-4">
                         <button type="submit" class="btn btn-primary flex-grow-1" id="submitBtn">
                             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -120,13 +129,14 @@ const explanation_items = (all_flashes || []).filter(([cat]) => Object.prototype
             <div class="verdict-title">
                 <% if (scan_result === 'clean') { %>
                     <i class="fa-solid fa-shield-check text-success" aria-hidden="true"></i>
-                    <span>Clean Verdict — No Threats Detected</span>
+                    <span>Safe — No Vulnerabilities or Threats Found</span>
                 <% } else { %>
                     <i class="fa-solid fa-triangle-exclamation text-danger" aria-hidden="true"></i>
-                    <span>Malicious Verdict — Threat Detected</span>
+                    <span>Vulnerability / Threat Found — Action Required</span>
                 <% } %>
             </div>
-            <div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span id="scanSavedStatusBadge" class="semantic-label semantic-info d-none font-mono-data"></span>
                 <a href="/scan" class="btn btn-sm btn-outline-light">
                     <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                     <span>New Scan</span>
@@ -208,6 +218,18 @@ const explanation_items = (all_flashes || []).filter(([cat]) => Object.prototype
         <!-- AI Threat Intelligence Briefing -->
         <% if (scan_result === 'virus' && explanation_items.length > 0) { %>
         <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <% if (typeof scan_record !== 'undefined' && scan_record && Array.isArray(scan_record.detectedThreats) && scan_record.detectedThreats.length > 0) { %>
+            <div class="mb-3 p-3 rounded-2 border border-danger border-opacity-25" style="background-color: rgba(239, 68, 68, 0.06);">
+                <div class="small text-danger fw-semibold mb-2">
+                    <i class="fa-solid fa-bug me-1" aria-hidden="true"></i>Detected Signatures &amp; Threat Indicators
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <% for (const threat of scan_record.detectedThreats) { %>
+                    <span class="font-mono-data small px-2 py-1 rounded border border-danger border-opacity-25 text-white" style="background-color: var(--bg-surface);"><%= threat %></span>
+                    <% } %>
+                </div>
+            </div>
+            <% } %>
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <h2 class="h5 fw-bold mb-0">
                     <i class="fa-solid fa-microchip text-info me-2" aria-hidden="true"></i>AI Threat Intelligence Briefing
@@ -259,7 +281,353 @@ const explanation_items = (all_flashes || []).filter(([cat]) => Object.prototype
     </section>
     <% } %>
 
+    <!-- Security Operations Workspace (Cloud Firestore) -->
+    <section class="mt-5 pt-4 border-top border-secondary border-opacity-25" aria-label="Security Operations Workspace">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+            <div>
+                <p class="font-mono-data small text-info mb-1">SECURITY OPERATIONS WORKSPACE</p>
+                <h2 class="h3 fw-bold mb-1">Artifact Vault, Notes &amp; SOC Team</h2>
+                <p class="text-secondary small mb-0">
+                    Organize tracked sample metadata, investigation notes, and response team members scoped to your verified Firebase account.
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span id="workspacePlanBadge" class="semantic-label semantic-info d-none font-mono-data"></span>
+            </div>
+        </div>
+
+        <!-- Local-Only Admin / Unauthenticated Firebase Notice -->
+        <div id="workspaceAuthNotice" class="alert d-none mb-4 small" role="status" style="background-color: var(--info-bg); border: 1px solid var(--info-border); color: var(--text-primary);">
+            <i class="fa-solid fa-circle-info text-info me-2" aria-hidden="true"></i>
+            <span>Personal Cloud Firestore workspace is available when signed in with a verified Firebase account. Local fallback sessions have workspace editing disabled.</span>
+        </div>
+
+        <!-- Firestore Error Notice -->
+        <div id="workspaceErrorAlert" class="alert d-none mb-4 small" role="alert" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5;">
+            <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>
+            <span id="workspaceErrorText"></span>
+        </div>
+
+        <!-- Workspace Summary Strip -->
+        <div class="kpi-strip mb-4" role="region" aria-label="Workspace Summary">
+            <div class="kpi-cell">
+                <div class="kpi-value" id="kpiFoldersCount">0</div>
+                <div class="kpi-label">Folders</div>
+            </div>
+            <div class="kpi-cell">
+                <div class="kpi-value" id="kpiFilesCount">0</div>
+                <div class="kpi-label">Files</div>
+            </div>
+            <div class="kpi-cell">
+                <div class="kpi-value" id="kpiNotesCount">0</div>
+                <div class="kpi-label">Notes</div>
+            </div>
+            <div class="kpi-cell">
+                <div class="kpi-value" id="kpiMembersCount">0</div>
+                <div class="kpi-label">Team Members</div>
+            </div>
+        </div>
+
+        <!-- 1) My Files -->
+        <div class="app-card p-4 mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="h5 fw-bold mb-1">
+                        <i class="fa-regular fa-folder-open text-info me-2" aria-hidden="true"></i>My Files
+                    </h3>
+                    <p class="text-secondary small mb-0">
+                        Organize tracked sample records into folders with size telemetry.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-light btn-sm" id="openNewFolderBtn" data-bs-toggle="modal" data-bs-target="#newFolderModal" disabled>
+                        <i class="fa-solid fa-folder-plus" aria-hidden="true"></i>
+                        <span>New Folder</span>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="openAddFileBtn" data-bs-toggle="modal" data-bs-target="#addFileModal" disabled>
+                        <i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i>
+                        <span>Add File</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="folderChipsContainer" class="d-flex flex-wrap gap-2 mb-3"></div>
+
+            <div id="filesLoading" class="text-center py-4 text-secondary">
+                <i class="fa-solid fa-spinner fa-spin text-info me-2" aria-hidden="true"></i>
+                <span class="small">Loading folders and file records...</span>
+            </div>
+
+            <div id="filesListContainer" class="d-none"></div>
+
+            <div id="filesEmptyState" class="text-center py-4 text-secondary d-none">
+                <i class="fa-regular fa-folder-open fa-2x mb-2 text-muted" aria-hidden="true"></i>
+                <p class="mb-0 small" id="filesEmptyText">No tracked artifacts yet. Create a folder or add file metadata to organize samples.</p>
+            </div>
+        </div>
+
+        <!-- 2) My Notes -->
+        <div class="app-card p-4 mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="h5 fw-bold mb-1">
+                        <i class="fa-regular fa-note-sticky text-info me-2" aria-hidden="true"></i>My Notes
+                    </h3>
+                    <p class="text-secondary small mb-0">
+                        Capture malware triage findings, indicators of compromise, and remediation notes.
+                    </p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="openNewNoteBtn" data-bs-toggle="modal" data-bs-target="#newNoteModal" disabled>
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    <span>New Note</span>
+                </button>
+            </div>
+
+            <div id="notesLoading" class="text-center py-4 text-secondary">
+                <i class="fa-solid fa-spinner fa-spin text-info me-2" aria-hidden="true"></i>
+                <span class="small">Loading investigation notes...</span>
+            </div>
+
+            <div id="notesListContainer" class="row g-3 d-none"></div>
+
+            <div id="notesEmptyState" class="text-center py-4 text-secondary d-none">
+                <i class="fa-regular fa-note-sticky fa-2x mb-2 text-muted" aria-hidden="true"></i>
+                <p class="mb-0 small">No analyst notes yet. Click “New Note” to record investigation findings.</p>
+            </div>
+        </div>
+
+        <!-- 3) Team Members -->
+        <div class="app-card p-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="h5 fw-bold mb-1">
+                        <i class="fa-solid fa-users-gear text-info me-2" aria-hidden="true"></i>Team Members
+                    </h3>
+                    <p class="text-secondary small mb-0">
+                        Manage incident responders and SOC collaborators assigned to your workspace.
+                    </p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="openAddMemberBtn" data-bs-toggle="modal" data-bs-target="#addMemberModal" disabled>
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                    <span>Add Member</span>
+                </button>
+            </div>
+
+            <div id="membersLoading" class="text-center py-4 text-secondary">
+                <i class="fa-solid fa-spinner fa-spin text-info me-2" aria-hidden="true"></i>
+                <span class="small">Loading SOC team directory...</span>
+            </div>
+
+            <div id="membersListContainer" class="d-none"></div>
+
+            <div id="membersEmptyState" class="text-center py-4 text-secondary d-none">
+                <i class="fa-solid fa-user-shield fa-2x mb-2 text-muted" aria-hidden="true"></i>
+                <p class="mb-0 small">No team members added yet. Add analysts or incident responders to your SOC roster.</p>
+            </div>
+        </div>
+    </section>
+
 </div>
+
+<!-- Modal: New Folder -->
+<div class="modal fade" id="newFolderModal" tabindex="-1" aria-labelledby="newFolderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+            <form id="newFolderForm" novalidate>
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h3 class="modal-title h5 fw-bold" id="newFolderModalLabel">
+                        <i class="fa-solid fa-folder-plus text-info me-2" aria-hidden="true"></i>New Folder
+                    </h3>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="newFolderError" class="alert d-none mb-3 small" role="alert" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5;"></div>
+                    <div class="mb-0">
+                        <label for="folderNameInput" class="form-label">Folder Name</label>
+                        <input type="text" class="form-control" id="folderNameInput" name="name" placeholder="e.g. Phishing Payloads Q4" maxlength="80" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="createFolderSubmitBtn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add File -->
+<div class="modal fade" id="addFileModal" tabindex="-1" aria-labelledby="addFileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+            <form id="addFileForm" novalidate>
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h3 class="modal-title h5 fw-bold" id="addFileModalLabel">
+                        <i class="fa-solid fa-file-circle-plus text-info me-2" aria-hidden="true"></i>Add File Record
+                    </h3>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="addFileError" class="alert d-none mb-3 small" role="alert" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5;"></div>
+                    <div class="mb-3">
+                        <label for="fileNameInput" class="form-label">File Name</label>
+                        <input type="text" class="form-control" id="fileNameInput" name="name" placeholder="e.g. invoice_macro.xlsm" maxlength="160" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="fileFolderInput" class="form-label">Folder (Optional)</label>
+                        <select class="form-select" id="fileFolderInput" name="folderId">
+                            <option value="">No folder (Root workspace)</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label for="fileSizeInput" class="form-label">File Size</label>
+                        <input type="text" class="form-control" id="fileSizeInput" name="size" placeholder="e.g. 1.4 MB or 24576" maxlength="32" required>
+                        <div class="form-text text-muted small">Enter formatted size (e.g. 1.4 MB) or raw byte count.</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="createFileSubmitBtn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: New Note -->
+<div class="modal fade" id="newNoteModal" tabindex="-1" aria-labelledby="newNoteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+            <form id="newNoteForm" novalidate>
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h3 class="modal-title h5 fw-bold" id="newNoteModalLabel">
+                        <i class="fa-regular fa-note-sticky text-info me-2" aria-hidden="true"></i>New Investigation Note
+                    </h3>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="newNoteError" class="alert d-none mb-3 small" role="alert" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5;"></div>
+                    <div class="mb-3">
+                        <label for="noteTitleInput" class="form-label">Note Title</label>
+                        <input type="text" class="form-control" id="noteTitleInput" name="title" placeholder="e.g. C2 Beacon Analysis" maxlength="140" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="noteContentInput" class="form-label">Content (Optional)</label>
+                        <textarea class="form-control" id="noteContentInput" name="content" rows="4" placeholder="Observed outbound TLS beacon and persistence mechanism..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="createNoteSubmitBtn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Member -->
+<div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+            <form id="addMemberForm" novalidate>
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h3 class="modal-title h5 fw-bold" id="addMemberModalLabel">
+                        <i class="fa-solid fa-user-plus text-info me-2" aria-hidden="true"></i>Add Team Member
+                    </h3>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="addMemberError" class="alert d-none mb-3 small" role="alert" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5;"></div>
+                    <div class="mb-3">
+                        <label for="memberNameInput" class="form-label">Member Name</label>
+                        <input type="text" class="form-control" id="memberNameInput" name="name" placeholder="e.g. Alex Rivera" maxlength="100" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="memberRoleInput" class="form-label">Role (Optional)</label>
+                        <input type="text" class="form-control" id="memberRoleInput" name="role" placeholder="e.g. SOC Analyst, Incident Responder" maxlength="80">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="createMemberSubmitBtn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Confirm Delete Workspace Item -->
+<div class="modal fade" id="deleteWorkspaceItemModal" tabindex="-1" aria-labelledby="deleteWorkspaceItemModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+            <div class="modal-header border-secondary border-opacity-25">
+                <h3 class="modal-title h5 fw-bold text-danger" id="deleteWorkspaceItemModalLabel">
+                    <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Remove Workspace Item
+                </h3>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-secondary">
+                <div id="deleteWorkspaceError" class="alert d-none mb-3 small" role="alert" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5;"></div>
+                Permanently remove <strong class="text-white" id="deleteWorkspaceItemName"></strong> from your Cloud Firestore workspace?
+            </div>
+            <div class="modal-footer border-secondary border-opacity-25">
+                <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteWorkspaceItemBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: File Scan / Vulnerability Details -->
+<div class="modal fade" id="fileFindingModal" tabindex="-1" aria-labelledby="fileFindingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);">
+            <div class="modal-header border-secondary border-opacity-25">
+                <h3 class="modal-title h5 fw-bold" id="fileFindingModalLabel">
+                    <i class="fa-solid fa-file-shield text-info me-2" aria-hidden="true"></i>File Security Report
+                </h3>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-25">
+                    <div>
+                        <div class="small text-secondary">File Name</div>
+                        <div class="fw-bold text-white font-mono-data" id="findingFileName"></div>
+                    </div>
+                    <span id="findingStatusBadge" class="semantic-label"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="small text-secondary">File Size</div>
+                        <div class="font-mono-data text-white" id="findingFileSize"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="small text-secondary">Engine Consensus</div>
+                        <div class="font-mono-data text-white" id="findingEngineStats"></div>
+                    </div>
+                </div>
+                <div class="mb-3" id="findingShaRow">
+                    <div class="small text-secondary mb-1">SHA-256 Digest</div>
+                    <div class="font-mono-data small text-info p-2 rounded border border-secondary border-opacity-25" style="background-color: var(--bg-primary); word-break: break-all;" id="findingSha256"></div>
+                </div>
+                <div class="mb-3 d-none" id="findingThreatsRow">
+                    <div class="small text-danger fw-semibold mb-2">Detected Signatures / Vulnerabilities</div>
+                    <div class="d-flex flex-wrap gap-2" id="findingThreatsList"></div>
+                </div>
+                <div class="p-3 rounded border border-secondary border-opacity-25" style="background-color: var(--bg-primary);">
+                    <div class="small text-secondary mb-1">Analysis Summary</div>
+                    <p class="small text-white mb-0" id="findingSummaryText" style="white-space: pre-line;"></p>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary border-opacity-25">
+                <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="latestScanRecordData" type="application/json"><%- JSON.stringify(typeof scan_record !== 'undefined' ? scan_record : null).replace(/</g, '\\u003c') %></script>
+<script type="module" src="<%= url_for('static', { filename: 'js/workspace-firestore.js' }) %>"></script>
 
 <script>
     const fileInput = document.getElementById('file');

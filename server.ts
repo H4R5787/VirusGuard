@@ -232,7 +232,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   if (req.path === '/upload') return next();
 
   if (!verifyCsrfToken(req)) {
-    if (req.path === '/auth/session' || req.is('application/json')) {
+    if (
+      req.path === '/auth/session' ||
+      req.path === '/auth/admin-login' ||
+      req.is('application/json')
+    ) {
       return res.status(403).json({
         ok: false,
         error: 'Session security token expired. Please refresh and try again.',
@@ -256,6 +260,15 @@ function loginRequired(req: Request, res: Response, next: NextFunction): void {
 
 function adminRequired(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.admin) {
+    if (req.session.email || req.session.name) {
+      flash(
+        req,
+        'Administrator privileges required. Sign out and sign in with an administrator account to access the Admin Panel.',
+        'error'
+      );
+      res.redirect('/scan');
+      return;
+    }
     flash(req, 'Administrator privileges required.', 'error');
     res.redirect('/login');
     return;
@@ -478,10 +491,58 @@ app.get('/login', (req: Request, res: Response) => {
   res.render('Login', { pageTitle: 'Sign In · VirusGuard Security Console' });
 });
 
+function getConfiguredAdminEmails(): string[] {
+  return (process.env.ADMIN_EMAIL || 'Admin@gmail.com')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 app.post('/login', (req: Request, res: Response) => {
-  if (req.session.email || req.session.name) return res.redirect('/scan');
+  if (req.session.email || req.session.name) {
+    return res.redirect(req.session.admin ? '/admin' : '/scan');
+  }
+
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  const adminUser = email ? store.findUserByEmail(email) : undefined;
+  if (adminUser && adminUser.is_admin && store.checkUserPassword(adminUser, password)) {
+    req.session.email = adminUser.email;
+    req.session.name = adminUser.name;
+    req.session.admin = true;
+    req.session.firebaseUid = undefined;
+    return req.session.save(() => res.redirect('/admin'));
+  }
+
   flash(req, 'Email or password is incorrect', 'error');
   return res.redirect('/login');
+});
+
+app.post('/auth/admin-login', (req: Request, res: Response) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!email || !password) {
+    return res.status(401).json({ ok: false, error: 'Email or password is incorrect' });
+  }
+
+  const adminUser = store.findUserByEmail(email);
+  if (!adminUser || !adminUser.is_admin || !store.checkUserPassword(adminUser, password)) {
+    return res.status(401).json({ ok: false, error: 'Email or password is incorrect' });
+  }
+
+  req.session.email = adminUser.email;
+  req.session.name = adminUser.name;
+  req.session.admin = true;
+  req.session.firebaseUid = undefined;
+
+  return req.session.save((err) => {
+    if (err) {
+      return res.status(500).json({ ok: false, error: 'Unable to persist session.' });
+    }
+    return res.status(200).json({ ok: true, redirect: '/admin' });
+  });
 });
 
 function formatDisplayNameFromEmail(email: string): string {
@@ -509,17 +570,35 @@ app.post('/auth/session', async (req: Request, res: Response) => {
       return res.status(401).json({ ok: false, error: 'Email or password is incorrect' });
     }
 
-    const adminEmail = (process.env.ADMIN_EMAIL || 'Admin@gmail.com').trim().toLowerCase();
+    if (!verified.emailVerified) {
+      return res.status(403).json({
+        ok: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        email: verified.email,
+        error: `We have sent you a verification email to ${verified.email}. Please verify it and log in.`,
+      });
+    }
+
+    const adminEmails = getConfiguredAdminEmails();
+    const isAdmin = adminEmails.includes(verified.email.toLowerCase());
+    const displayName = rawDisplayName || formatDisplayNameFromEmail(verified.email);
+
+    store.upsertFirebaseUser({
+      name: displayName,
+      email: verified.email,
+      is_admin: isAdmin,
+    });
+
     req.session.email = verified.email;
-    req.session.name = rawDisplayName || formatDisplayNameFromEmail(verified.email);
+    req.session.name = displayName;
     req.session.firebaseUid = verified.uid;
-    req.session.admin = verified.email.toLowerCase() === adminEmail;
+    req.session.admin = isAdmin;
 
     req.session.save((err) => {
       if (err) {
         return res.status(500).json({ ok: false, error: 'Unable to persist session.' });
       }
-      return res.status(200).json({ ok: true, redirect: '/scan' });
+      return res.status(200).json({ ok: true, redirect: isAdmin ? '/admin' : '/scan' });
     });
   } catch (err) {
     console.error('[auth] Firebase ID token verification failed:', err);
@@ -545,6 +624,7 @@ app.get('/scan', loginRequired, (_req: Request, res: Response) => {
     scan_result: null,
     filename: null,
     scan_meta: null,
+    scan_record: null,
   });
 });
 
@@ -662,6 +742,25 @@ app.post(
         sha256: fileSha256,
       };
 
+      const selectedFolderId =
+        typeof req.body?.folder_id === 'string' && req.body.folder_id.trim()
+          ? req.body.folder_id.trim().slice(0, 128)
+          : null;
+
+      const detectedThreatsSet = new Set<string>();
+      if (virusInfo && typeof virusInfo === 'object') {
+        for (const engineRes of Object.values(virusInfo)) {
+          if (
+            engineRes &&
+            (engineRes.category === 'malicious' || engineRes.category === 'suspicious') &&
+            engineRes.result
+          ) {
+            detectedThreatsSet.add(engineRes.result);
+          }
+        }
+      }
+      const detectedThreats = Array.from(detectedThreatsSet).slice(0, 8);
+
       if (maliciousCount > 0 || suspiciousCount > 0) {
         const explanations = await explainVirusInfo(virusInfo || {}, originalFilename);
         await sendAlert(file.path, virusInfo || {}, originalFilename);
@@ -670,11 +769,33 @@ app.post(
           flash(req, explanation, category);
         }
 
+        const overviewEntry = explanations.find(([cat]) => cat === 'Explain Virus');
+        const vulnerabilitySummary =
+          (overviewEntry && overviewEntry[1]) ||
+          (detectedThreats.length > 0
+            ? `Detected signatures: ${detectedThreats.join(', ')}`
+            : `${maliciousCount + suspiciousCount} security engines flagged this file.`);
+
         return res.render('scan', {
           pageTitle: 'Malware Scan Console · VirusGuard',
           scan_result: 'virus',
           filename: originalFilename,
           scan_meta: scanMeta,
+          scan_record: {
+            scanToken: crypto.randomUUID(),
+            name: originalFilename,
+            folderId: selectedFolderId,
+            sizeBytes: file.size,
+            sha256: fileSha256,
+            status: 'vulnerable',
+            malicious: maliciousCount,
+            suspicious: suspiciousCount,
+            harmless: harmlessCount,
+            undetected: undetectedCount,
+            totalEngines,
+            detectedThreats,
+            summary: vulnerabilitySummary,
+          },
         });
       } else {
         flash(req, `No security threats detected in ${originalFilename}.`, 'success');
@@ -683,6 +804,21 @@ app.post(
           scan_result: 'clean',
           filename: originalFilename,
           scan_meta: scanMeta,
+          scan_record: {
+            scanToken: crypto.randomUUID(),
+            name: originalFilename,
+            folderId: selectedFolderId,
+            sizeBytes: file.size,
+            sha256: fileSha256,
+            status: 'safe',
+            malicious: maliciousCount,
+            suspicious: suspiciousCount,
+            harmless: harmlessCount,
+            undetected: undetectedCount,
+            totalEngines,
+            detectedThreats: [],
+            summary: `Safe — No malware or vulnerability signatures detected across ${totalEngines} engines.`,
+          },
         });
       }
     } catch (err) {
