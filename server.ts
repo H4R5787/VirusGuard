@@ -60,6 +60,9 @@ app.set('views', path.join(process.cwd(), 'views'));
 
 // Static assets
 app.use('/static', express.static(path.join(process.cwd(), 'static')));
+app.get('/favicon.ico', (_req: Request, res: Response) => {
+  res.type('image/svg+xml').sendFile(path.join(process.cwd(), 'static', 'favicon.svg'));
+});
 
 // Parsers
 app.use(express.urlencoded({ extended: true }));

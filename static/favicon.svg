@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VirusGuard">
+  <defs>
+    <linearGradient id="vg-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#101520"/>
+      <stop offset="100%" stop-color="#090c12"/>
+    </linearGradient>
+    <linearGradient id="vg-shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#vg-bg)" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M32 10L50 17.5V31.5C50 43.2 42.3 51.6 32 55C21.7 51.6 14 43.2 14 31.5V17.5L32 10Z" fill="#2563eb" fill-opacity="0.18" stroke="url(#vg-shield)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 13V51.8C23.5 48.7 17 41.3 17 31.5V19.6L32 13Z" fill="url(#vg-shield)"/>
+</svg>
